@@ -1,0 +1,22 @@
+{
+  "name": "quibble",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "quibble - The Overthinking Committee built on Fly.io Sprites and Sprites Connectors",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @quibble/shared",
+    "build": "npm run build -w @quibble/shared && npm run build -w @quibble/server && npm run build -w @quibble/web",
+    "typecheck": "npm run build -w @quibble/shared && npm run typecheck -w @quibble/shared && npm run typecheck -w @quibble/server && npm run typecheck -w @quibble/web",
+    "dev:server": "npm run dev -w @quibble/server",
+    "dev:web": "npm run dev -w @quibble/web",
+    "test": "npm run test -w @quibble/server"
+  }
+}
