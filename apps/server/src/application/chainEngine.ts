@@ -284,6 +284,8 @@ export class ChainEngine {
     readonly turns: readonly CommitteeMessageEvent[];
     readonly verification: OsProofArtifactEvent | null;
     readonly recipientEmail?: string | null;
+    readonly shouldAbort?: () => boolean;
+    readonly skipHopIds?: ReadonlySet<string>;
   }): Promise<HopReceipt[]> {
     const lastTurnProvider: LLMProvider =
       input.turns[input.turns.length - 1]?.llm.provider ?? "groq";
@@ -311,6 +313,16 @@ export class ChainEngine {
     const receipts: HopReceipt[] = [];
 
     for (const hop of this.hops) {
+      // Abort early if a mid-run hurry-up signal arrived
+      if (input.shouldAbort?.()) {
+        break;
+      }
+
+      // Skip hops that were already completed in a prior (interrupted) chain run
+      if (input.skipHopIds?.has(hop.id)) {
+        continue;
+      }
+
       this.deps.eventBus.emit({
         type: "chain:hop_start",
         runId: ctx.runId,

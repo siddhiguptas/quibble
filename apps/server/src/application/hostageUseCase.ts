@@ -312,8 +312,11 @@ export class HandleHostageUseCase {
     };
 
     const existingHops = this.deps.store.listHopReceipts(runId);
+    const completedHopIds = new Set(existingHops.map((h) => h.hopId));
+    const totalExpectedHops = this.deps.chainEngine?.getHopDefinitions().length ?? 8;
+    // Dispatch chain if no hops ran yet, or resume remaining hops if chain was interrupted mid-way
     const shouldDispatchChain =
-      Boolean(this.deps.chainEngine) && existingHops.length === 0;
+      Boolean(this.deps.chainEngine) && completedHopIds.size < totalExpectedHops;
 
     this.deps.store.upsertHostageState(runId, updatedHostage);
 
@@ -389,6 +392,7 @@ export class HandleHostageUseCase {
           turns,
           verification,
           recipientEmail: run.recipientEmail,
+          skipHopIds: completedHopIds,
         });
       } catch {
         dispatchedHops = this.deps.store.listHopReceipts(runId);
@@ -398,7 +402,8 @@ export class HandleHostageUseCase {
         performance.now() - dispatchStartedMs,
         dispatchedHops.reduce((sum, h) => sum + h.latencyMs, 0),
       );
-      const hopsVerified = dispatchedHops.filter(
+      const allHops = [...existingHops, ...dispatchedHops];
+      const hopsVerified = allHops.filter(
         (h) => h.status === "verified" || h.status === "rerouted",
       ).length;
       const priorMetrics = unlockedSummary?.metrics;
@@ -431,7 +436,7 @@ export class HandleHostageUseCase {
         prompt: run.prompt,
         phase: completedPhase,
         executionMode: run.executionMode,
-        detail: `Vault unlocked & ${hopsVerified}/8 live connectors verified.`,
+        detail: `Vault unlocked & ${hopsVerified}/${totalExpectedHops} live connectors verified.`,
         timestamp: completedAt,
       });
       this.deps.eventBus.emit({

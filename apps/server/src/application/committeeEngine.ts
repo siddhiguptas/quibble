@@ -750,11 +750,56 @@ export class RunCommitteeUseCase {
           turns,
           verification,
           recipientEmail: options.recipientEmail ?? null,
+          shouldAbort: () => !!this.deps.eventBus.peekHurryUpRequest(runId),
         });
         hopsVerified = hops.filter(
           (h) => h.status === "verified" || h.status === "rerouted",
         ).length;
         timeWastedMs += hops.reduce((sum, h) => sum + h.latencyMs, 0);
+
+        // If chain was aborted by a mid-chain hurry-up, consume the signal and lock
+        const chainHurry = this.deps.eventBus.consumeHurryUpRequest(runId);
+        if (chainHurry) {
+          impatienceDetected = true;
+          this.deps.store.updateMetrics(runId, calculateAbsurdityMetrics({
+            prompt: options.prompt,
+            debateTurns: turns.length,
+            totalDebateWords,
+            linuxVerificationLines: verificationLines,
+            hopsVerified,
+            totalLatencyMs: performance.now() - runStartedMs,
+            timeWastedMs,
+            tokensBurned,
+            derailCount,
+          }));
+          await this.deps.hostageUseCase.triggerLock({
+            runId,
+            plaintextVerdict: verdict.oneLineAnswer,
+            offenseReason: chainHurry,
+            recipientEmail: options.recipientEmail ?? null,
+          });
+
+          return {
+            runId,
+            phase: "hostage_locked",
+            verdict: null,
+            metrics: calculateAbsurdityMetrics({
+              prompt: options.prompt,
+              debateTurns: turns.length,
+              totalDebateWords,
+              linuxVerificationLines: verificationLines,
+              hopsVerified,
+              totalLatencyMs: performance.now() - runStartedMs,
+              timeWastedMs,
+              tokensBurned,
+              derailCount,
+            }),
+            envProof,
+            verification,
+            hops,
+            hostageLocked: true,
+          };
+        }
       } else if (options.afterVerdictHook) {
         emitPhase(
           "dispatching_chain",
