@@ -1,0 +1,234 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 580" width="1280" height="580" role="img" aria-label="quibble system architecture across Fly.io Sprites, AES-256-GCM Vault, and the Zero-Key Fly Connector Gateway">
+  <title>quibble Architecture — Fly.io Sprites, Hostage Vault, and Zero-Key 8-Hop Connector Gateway</title>
+
+  <defs>
+    <clipPath id="arch-clip">
+      <rect x="8" y="8" width="1264" height="564" rx="28" />
+    </clipPath>
+    <pattern id="arch-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#181615" stroke-opacity="0.045" stroke-width="1" />
+    </pattern>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#181615" />
+    </marker>
+    <marker id="arrow-cobalt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#3B6CF6" />
+    </marker>
+    <marker id="arrow-mint" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#059669" />
+    </marker>
+  </defs>
+
+  <!-- Canvas Backdrop -->
+  <g id="arch-canvas">
+    <rect x="14" y="14" width="1260" height="560" rx="28" fill="#181615" opacity="0.1" />
+    <rect x="8" y="8" width="1264" height="564" rx="28" fill="#F7F3EB" stroke="#181615" stroke-width="2.5" />
+    <g clip-path="url(#arch-clip)">
+      <rect x="8" y="8" width="1264" height="564" fill="url(#arch-grid)" />
+      <circle cx="145" cy="110" r="150" fill="#C8DCFF" opacity="0.28" />
+      <circle cx="1140" cy="480" r="175" fill="#C2F2D6" opacity="0.28" />
+      <circle cx="780" cy="120" r="145" fill="#FFD84D" opacity="0.16" />
+    </g>
+  </g>
+
+  <!-- Header Strip -->
+  <g id="arch-header" transform="translate(36, 30)">
+    <rect x="0" y="0" width="268" height="34" rx="17" fill="#FDFBF7" stroke="#181615" stroke-width="2" />
+    <circle cx="18" cy="17" r="5" fill="#3B6CF6" />
+    <text x="32" y="21.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" letter-spacing="0.6" fill="#181615">QUIBBLE · END-TO-END FLOW</text>
+
+    <g transform="translate(690, 0)">
+      <rect x="0" y="0" width="518" height="34" rx="17" fill="#C2F2D6" stroke="#181615" stroke-width="2" />
+      <circle cx="20" cy="17" r="5" fill="#059669" />
+      <text x="34" y="21.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#181615">ZERO KEYS ON DISK · WRITE + READ-BACK PROOFS · FLY CO-W SNAPSHOTS</text>
+    </g>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- COLUMN 1: CLIENTS & INTAKE (x = 36..244)                              -->
+  <!-- ===================================================================== -->
+  <g id="col-intake">
+    <!-- Card 1A: Browser UI -->
+    <rect x="40" y="114" width="204" height="148" rx="18" fill="#181615" opacity="0.1" />
+    <rect x="36" y="110" width="204" height="148" rx="18" fill="#FDFBF7" stroke="#181615" stroke-width="2.2" />
+    <rect x="36" y="110" width="204" height="38" rx="18" fill="#C8DCFF" stroke="#181615" stroke-width="2.2" />
+    <rect x="36" y="132" width="204" height="16" fill="#C8DCFF" />
+    <line x1="36" y1="148" x2="240" y2="148" stroke="#181615" stroke-width="2" />
+    <text x="52" y="134" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="800" fill="#181615">BROWSER WORKSPACE</text>
+    <text x="52" y="174" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="700" fill="#181615">React 19 UI (/ &amp; /app)</text>
+    <text x="52" y="196" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#57534E">· Prompt + Hurry Up trigger</text>
+    <text x="52" y="215" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#57534E">· Live 5-Act SSE stream</text>
+    <text x="52" y="234" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#57534E">· Chaos 503 hop toggles</text>
+
+    <!-- Card 1B: AgentMail Async Intake -->
+    <rect x="40" y="302" width="204" height="132" rx="18" fill="#181615" opacity="0.1" />
+    <rect x="36" y="298" width="204" height="132" rx="18" fill="#FDFBF7" stroke="#181615" stroke-width="2.2" />
+    <rect x="36" y="298" width="204" height="38" rx="18" fill="#FFD84D" stroke="#181615" stroke-width="2.2" />
+    <rect x="36" y="320" width="204" height="16" fill="#FFD84D" />
+    <line x1="36" y1="336" x2="240" y2="336" stroke="#181615" stroke-width="2" />
+    <text x="52" y="322" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="800" fill="#181615">AGENTMAIL INBOX</text>
+    <text x="52" y="362" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="700" fill="#181615">Email &amp; Apology Reply</text>
+    <text x="52" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#57534E">· Intake docket check</text>
+    <text x="52" y="403" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#57534E">· Polled apology unlock</text>
+  </g>
+
+  <!-- Arrows: Column 1 -> Column 2 -->
+  <g id="arrows-intake-to-core">
+    <path d="M 240 184 L 296 184" fill="none" stroke="#181615" stroke-width="2.4" marker-end="url(#arrow-ink)" />
+    <rect x="247" y="156" width="46" height="20" rx="6" fill="#FDFBF7" stroke="#181615" stroke-width="1.5" />
+    <text x="270" y="170" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#181615">:3000</text>
+
+    <path d="M 240 364 L 296 364" fill="none" stroke="#181615" stroke-width="2.4" stroke-dasharray="5 4" marker-end="url(#arrow-ink)" />
+    <rect x="247" y="336" width="46" height="20" rx="6" fill="#FDFBF7" stroke="#181615" stroke-width="1.5" />
+    <text x="270" y="350" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#181615">Poll</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- COLUMN 2: ORCHESTRATOR SPRITE (quibble-core, x = 304..616)            -->
+  <!-- ===================================================================== -->
+  <g id="col-orchestrator">
+    <!-- Outer Sprite MicroVM Box -->
+    <rect x="308" y="96" width="310" height="432" rx="24" fill="#181615" opacity="0.1" />
+    <rect x="304" y="92" width="310" height="432" rx="24" fill="#FDFBF7" stroke="#181615" stroke-width="2.5" />
+    <!-- Top Banner of Sprite Box -->
+    <rect x="304" y="92" width="310" height="54" rx="24" fill="#E8E4D8" stroke="#181615" stroke-width="2.2" />
+    <rect x="304" y="122" width="310" height="24" fill="#E8E4D8" />
+    <line x1="304" y1="146" x2="614" y2="146" stroke="#181615" stroke-width="2" />
+
+    <!-- Mini Quibble Cobalt Mascot -->
+    <g transform="translate(318, 102) scale(0.28)">
+      <ellipse cx="22" cy="52" rx="14" ry="18" fill="#F472B6" stroke="#181615" stroke-width="5" transform="rotate(-15 22 52)" />
+      <ellipse cx="98" cy="52" rx="14" ry="18" fill="#F472B6" stroke="#181615" stroke-width="5" transform="rotate(15 98 52)" />
+      <path d="M 60 18 C 88 18 106 36 108 64 C 110 92 92 110 60 110 C 28 110 10 92 12 64 C 14 36 32 18 60 18 Z" fill="#3B6CF6" stroke="#181615" stroke-width="5.5" stroke-linejoin="round" />
+      <path d="M 52 20 C 48 8 58 6 60 14 C 62 4 72 6 68 18" fill="#60A5FA" stroke="#181615" stroke-width="4.5" />
+      <ellipse cx="44" cy="58" rx="17" ry="20" fill="#FFFFFF" stroke="#181615" stroke-width="4.5" />
+      <ellipse cx="76" cy="58" rx="17" ry="20" fill="#FFFFFF" stroke="#181615" stroke-width="4.5" />
+      <ellipse cx="44" cy="58" rx="10" ry="13" fill="#181615" />
+      <ellipse cx="76" cy="58" rx="10" ry="13" fill="#181615" />
+      <circle cx="41" cy="53" r="4" fill="#FFFFFF" />
+      <circle cx="73" cy="53" r="4" fill="#FFFFFF" />
+    </g>
+
+    <text x="358" y="117" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="800" fill="#181615">ORCHESTRATOR SPRITE (quibble-core)</text>
+    <text x="360" y="135" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="600" fill="#57534E">Fastify 5 · Node 24 · Firecracker MicroVM</text>
+
+    <!-- Submodule 2A: Multi-Sprite Committee -->
+    <rect x="322" y="162" width="274" height="122" rx="16" fill="#EEF4FF" stroke="#3B6CF6" stroke-width="2" />
+    <text x="336" y="184" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="800" fill="#1D4ED8">MULTI-SPRITE COMMITTEE</text>
+    <!-- 5 tiny colored persona chips -->
+    <g transform="translate(336, 196)">
+      <circle cx="9" cy="9" r="9" fill="#3B6CF6" stroke="#181615" stroke-width="1.5" />
+      <circle cx="29" cy="9" r="9" fill="#FFD84D" stroke="#181615" stroke-width="1.5" />
+      <circle cx="49" cy="9" r="9" fill="#18B87A" stroke="#181615" stroke-width="1.5" />
+      <circle cx="69" cy="9" r="9" fill="#7C4DFF" stroke="#181615" stroke-width="1.5" />
+      <circle cx="89" cy="9" r="9" fill="#FFC82C" stroke="#181615" stroke-width="1.5" />
+      <text x="108" y="13" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#181615">5 Isolated Personas</text>
+    </g>
+    <text x="336" y="236" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#1E293B">· 3 debate rounds + bylaw derail</text>
+    <text x="336" y="254" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#1E293B">· Slouch env probe (0 keys found)</text>
+    <text x="336" y="272" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#1E293B">· Empirical Python verification script</text>
+
+    <!-- Submodule 2B: Hostage Vault + Checkpoints -->
+    <rect x="322" y="300" width="274" height="114" rx="16" fill="#FDF2F8" stroke="#E11D48" stroke-width="2" />
+    <text x="336" y="322" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="800" fill="#BE123C">HOSTAGE VAULT (ON HASTE)</text>
+    <text x="336" y="346" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#181615">AES-256-GCM + CoW Checkpoints</text>
+    <text x="336" y="366" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#4C0519">· Encrypts verdict in .locked file</text>
+    <text x="336" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#4C0519">· Apology &gt;= 70 unlocks + runs 8 hops</text>
+    <text x="336" y="402" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#4C0519">· Refuse triggers Sprite VM restore</text>
+
+    <!-- Submodule 2C: Persistent Ext4 + SQLite -->
+    <rect x="322" y="430" width="274" height="76" rx="16" fill="#ECFDF5" stroke="#059669" stroke-width="2" />
+    <text x="336" y="452" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="800" fill="#047857">EXT4 STORAGE &amp; SQLITE WAL</text>
+    <text x="336" y="474" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.2" fill="#181615">/var/quibble/{state.db,vault,artifacts}</text>
+    <text x="336" y="492" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" fill="#065F46">Persisted SSE events, proofs &amp; metrics</text>
+  </g>
+
+  <!-- Arrow: Column 2 -> Column 3 (Zero Auth Header Boundary) -->
+  <g id="arrows-core-to-gateway">
+    <path d="M 614 276 L 672 276" fill="none" stroke="#3B6CF6" stroke-width="2.6" marker-end="url(#arrow-cobalt)" />
+    <rect x="617" y="242" width="52" height="22" rx="7" fill="#FDFBF7" stroke="#3B6CF6" stroke-width="1.6" />
+    <text x="643" y="257" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="800" fill="#1D4ED8">0 Keys</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- COLUMN 3: FLY.IO CONNECTOR GATEWAY (x = 678..898)                     -->
+  <!-- ===================================================================== -->
+  <g id="col-gateway">
+    <rect x="682" y="130" width="218" height="350" rx="22" fill="#181615" opacity="0.16" />
+    <rect x="678" y="126" width="218" height="350" rx="22" fill="#181615" stroke="#181615" stroke-width="2.5" />
+
+    <!-- Electric Lime Top Badge -->
+    <rect x="694" y="144" width="186" height="30" rx="15" fill="#CCFF00" />
+    <text x="787" y="163" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="800" fill="#181615">FLY CONNECTOR GATEWAY</text>
+
+    <!-- Gateway Endpoint Box -->
+    <rect x="694" y="190" width="186" height="58" rx="12" fill="#262422" stroke="#3F3F46" stroke-width="1.5" />
+    <text x="787" y="213" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#F4F4F6">api.sprites.dev/v1/gateway</text>
+    <text x="787" y="233" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11.5" fill="#A1A1AA">Injects auth server-side</text>
+
+    <!-- Zero Auth Rule Pill -->
+    <rect x="694" y="264" width="186" height="62" rx="12" fill="#143326" stroke="#18B87A" stroke-width="1.5" />
+    <text x="787" y="287" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="800" fill="#6EE7B7">ZERO AUTH HEADERS</text>
+    <text x="787" y="308" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" fill="#D1FAE5">Blocked client-side if present</text>
+
+    <!-- Article 9 Chaos Reroute Pill -->
+    <rect x="694" y="342" width="186" height="64" rx="12" fill="#3B250C" stroke="#F59E0B" stroke-width="1.5" />
+    <text x="787" y="365" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="800" fill="#FFD84D">ARTICLE 9 FAILOVER</text>
+    <text x="787" y="385" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" fill="#FDE68A">503 Sabotage -&gt; Retry &amp; Archive</text>
+
+    <!-- Sequential Write+Verify Footer -->
+    <text x="787" y="438" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#E4E4E7">Write -&gt; GET Read-Back Proof</text>
+    <text x="787" y="456" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" fill="#A1A1AA">8 sequential verified hops</text>
+  </g>
+
+  <!-- Arrows: Column 3 -> Column 4 (3 branches to external connectors) -->
+  <g id="arrows-gateway-to-apps">
+    <path d="M 896 226 C 926 226, 926 164, 954 164" fill="none" stroke="#059669" stroke-width="2.4" marker-end="url(#arrow-mint)" />
+    <path d="M 896 300 L 954 300" fill="none" stroke="#059669" stroke-width="2.4" marker-end="url(#arrow-mint)" />
+    <path d="M 896 374 C 926 374, 926 446, 954 446" fill="none" stroke="#059669" stroke-width="2.4" marker-end="url(#arrow-mint)" />
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- COLUMN 4: 8 VERIFIED EXTERNAL CONNECTORS (x = 960..1244)              -->
+  <!-- ===================================================================== -->
+  <g id="col-connectors">
+    <!-- Group 4A: LLM Inference Failover (Hop 02 + Debate) -->
+    <rect x="964" y="102" width="280" height="122" rx="18" fill="#181615" opacity="0.1" />
+    <rect x="960" y="98" width="280" height="122" rx="18" fill="#FDFBF7" stroke="#181615" stroke-width="2.2" />
+    <rect x="960" y="98" width="280" height="36" rx="18" fill="#E0E7FF" stroke="#181615" stroke-width="2.2" />
+    <rect x="960" y="118" width="280" height="16" fill="#E0E7FF" />
+    <line x1="960" y1="134" x2="1240" y2="134" stroke="#181615" stroke-width="2" />
+    <text x="976" y="121" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="800" fill="#1E3A8A">HOP 02 · LLM INFERENCE CHAIN</text>
+    <text x="976" y="160" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="700" fill="#181615">Groq -&gt; Ollama -&gt; OpenRouter</text>
+    <text x="976" y="182" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#57534E">· Structured committee turns</text>
+    <text x="976" y="201" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#57534E">· SHA-256 transcript digest seal</text>
+
+    <!-- Group 4B: Memory & Public Ledger (Hops 03, 04, 05) -->
+    <rect x="964" y="240" width="280" height="126" rx="18" fill="#181615" opacity="0.1" />
+    <rect x="960" y="236" width="280" height="126" rx="18" fill="#FDFBF7" stroke="#181615" stroke-width="2.2" />
+    <rect x="960" y="236" width="280" height="36" rx="18" fill="#C2F2D6" stroke="#181615" stroke-width="2.2" />
+    <rect x="960" y="256" width="280" height="16" fill="#C2F2D6" />
+    <line x1="960" y1="272" x2="1240" y2="272" stroke="#181615" stroke-width="2" />
+    <text x="976" y="259" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="800" fill="#065F46">HOPS 03–05 · MEMORY &amp; LEDGER</text>
+    <text x="976" y="298" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="700" fill="#181615">Pinecone &amp; GitHub Issues/Gists</text>
+    <text x="976" y="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#57534E">· Pinecone 2026-07 grudge upsert</text>
+    <text x="976" y="339" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#57534E">· Open issue + notarized memo GET</text>
+
+    <!-- Group 4C: Broadcast, Audit & Closeout (Hops 01, 06, 07, 08) -->
+    <rect x="964" y="382" width="280" height="142" rx="18" fill="#181615" opacity="0.1" />
+    <rect x="960" y="378" width="280" height="142" rx="18" fill="#FDFBF7" stroke="#181615" stroke-width="2.2" />
+    <rect x="960" y="378" width="280" height="36" rx="18" fill="#FDE2EB" stroke="#181615" stroke-width="2.2" />
+    <rect x="960" y="398" width="280" height="16" fill="#FDE2EB" />
+    <line x1="960" y1="414" x2="1240" y2="414" stroke="#181615" stroke-width="2" />
+    <text x="976" y="401" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="800" fill="#9F1239">HOPS 01, 06–08 · RELAY &amp; AUDIT</text>
+    <text x="976" y="440" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="700" fill="#181615">Slack Bot, Slack User &amp; AgentMail</text>
+    <text x="976" y="462" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#57534E">· Bot posts to #quibble-committee</text>
+    <text x="976" y="481" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#57534E">· User account verifies history</text>
+    <text x="976" y="500" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#57534E">· AgentMail verdict + issue seal</text>
+  </g>
+
+  <!-- Footer Legend Strip -->
+  <g id="arch-footer" transform="translate(36, 540)">
+    <text x="0" y="14" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" fill="#78716C">ALL CONNECTOR SECRETS LIVE INSIDE FLY.IO DASHBOARD · SPRITES AUTHENTICATE VIA MICROVM IDENTITY ONLY</text>
+  </g>
+</svg>

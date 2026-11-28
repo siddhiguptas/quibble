@@ -123,16 +123,9 @@ Built for **Fly.io Hacksgiving (Weird Uncle Award)** to test agent infrastructur
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  U["Browser / AgentMail"] -->|"HTTP & SSE :3000"| CORE["Orchestrator Sprite (quibble-core)\nFastify + SQLite WAL + React UI"]
-  CORE -->|"Subprocesses / Sprites API"| FLEET["5-Persona Committee\nquibble · clause · slouch · dread · relay"]
-  CORE -->|"On Haste / Impatience"| VAULT["AES-256-GCM Hostage Vault\n+ CoW Sprite Checkpoint"]
-  CORE -->|"No Auth Headers"| GW["Fly.io Connector Gateway\napi.sprites.dev/v1/gateway"]
-  GW --> H1["LLMs\nGroq / Ollama / OpenRouter"]
-  GW --> H2["Memory & Ledger\nPinecone / GitHub"]
-  GW --> H3["Broadcast & Delivery\nSlack Bot / Slack User / AgentMail"]
-```
+<div align="center">
+  <img src="docs/assets/architecture.svg" alt="quibble architecture diagram: Browser &amp; AgentMail -> Orchestrator Sprite -> Multi-Sprite Committee &amp; AES-256-GCM Vault -> Zero-Key Fly Connector Gateway -> 8 Verified Apps" width="100%" />
+</div>
 
 ---
 
