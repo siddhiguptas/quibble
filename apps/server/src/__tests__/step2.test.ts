@@ -57,15 +57,15 @@ function createCommitteeMockFetch(options?: {
     const rawBody = typeof init?.body === "string" ? init.body : "{}";
 
     if (url.includes("/pinecone/") || url.includes("conn_pinecone_step2")) {
-      if (url.endsWith("/query")) {
+      if (url.includes("/documents/search") || url.endsWith("/query")) {
         return new Response(JSON.stringify({ matches: [] }), {
           status: 200,
           headers: { "content-type": "application/json" },
         });
       }
       options?.pineconeUpserts?.push(JSON.parse(rawBody));
-      return new Response(JSON.stringify({ upsertedCount: 1 }), {
-        status: 200,
+      return new Response(JSON.stringify({ upserted_count: 1 }), {
+        status: 202,
         headers: { "content-type": "application/json" },
       });
     }

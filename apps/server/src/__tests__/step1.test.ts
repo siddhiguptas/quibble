@@ -19,6 +19,7 @@ import { SpriteFleetManager } from "../infrastructure/sprites/SpriteFleetManager
 function makeConfiguredTestConfig(baseConfig: Readonly<QuibbleConfig>): QuibbleConfig {
   const cloned = structuredClone(baseConfig) as QuibbleConfig;
   cloned.connectors.groq.connectionId = "conn_groq_test_01";
+  cloned.connectors.ollama.connectionId = "conn_ollama_test_01";
   cloned.connectors.openrouter.connectionId = "conn_openrouter_test_01";
   cloned.connectors.github.connectionId = "conn_github_test_01";
   return cloned;
@@ -28,7 +29,7 @@ test("quibble.config loads root metadata and rejects embedded secrets", async ()
   const config = loadQuibbleConfig();
   assert.equal(config.app.name, "quibble");
   assert.equal(Object.isFrozen(config), true);
-  assert.equal(Object.keys(config.connectors).length, 8);
+  assert.equal(Object.keys(config.connectors).length, 9);
   assert.equal(Object.keys(config.sprites.personas).length, 5);
 
   const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "quibble-cfg-"));
@@ -120,7 +121,7 @@ test("GatewayClient builds Sprites gateway URLs, blocks auth headers, retries tr
   );
 });
 
-test("LLMRouter routes via Groq primary and automatically fails over to OpenRouter on 429/sabotage", async () => {
+test("LLMRouter routes via Groq primary and fails over Groq -> Ollama -> OpenRouter", async () => {
   const cfg = makeConfiguredTestConfig(loadQuibbleConfig());
   const requestedModels: string[] = [];
 
@@ -133,6 +134,13 @@ test("LLMRouter routes via Groq primary and automatically fails over to OpenRout
     if (url.includes("/custom_api/conn_groq_test_01/")) {
       return new Response(JSON.stringify({ error: "rate limit" }), {
         status: 429,
+        headers: { "content-type": "application/json" },
+      });
+    }
+
+    if (url.includes("/ollama/conn_ollama_test_01/")) {
+      return new Response(JSON.stringify({ error: "usage credits required" }), {
+        status: 402,
         headers: { "content-type": "application/json" },
       });
     }
@@ -175,15 +183,17 @@ test("LLMRouter routes via Groq primary and automatically fails over to OpenRout
   });
 
   assert.equal(requestedModels[0], "openai/gpt-oss-120b");
+  assert.ok(requestedModels.includes("gpt-oss:120b"));
   assert.equal(requestedModels[requestedModels.length - 1], "openrouter/free");
   assert.equal(result.metadata.provider, "openrouter");
-  assert.equal(result.metadata.failoversUsed, 1);
+  assert.equal(result.metadata.failoversUsed, 2);
   assert.equal(result.metadata.usage.totalTokens, 154);
   assert.equal(result.data.stance, "objection");
 
   const metrics = router.getMetrics();
-  assert.equal(metrics.totalFailovers, 1);
+  assert.equal(metrics.totalFailovers, 2);
   assert.equal(metrics.byProvider.groq.failures, 1);
+  assert.equal(metrics.byProvider.ollama.failures, 1);
   assert.equal(metrics.byProvider.openrouter.usage.totalTokens, 154);
 });
 

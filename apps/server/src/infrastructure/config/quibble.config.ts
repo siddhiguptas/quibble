@@ -30,6 +30,11 @@ const GroqConnectorConfigSchema = BaseConnectorConfigSchema.extend({
   fallbackModel: z.string().trim().min(1),
 });
 
+const OllamaConnectorConfigSchema = BaseConnectorConfigSchema.extend({
+  chatPath: z.string().trim().min(1),
+  model: z.string().trim().min(1),
+});
+
 const OpenRouterConnectorConfigSchema = BaseConnectorConfigSchema.extend({
   chatPath: z.string().trim().min(1),
   model: z.string().trim().min(1),
@@ -47,6 +52,8 @@ const BoxConnectorConfigSchema = BaseConnectorConfigSchema.extend({
 const PineconeConnectorConfigSchema = BaseConnectorConfigSchema.extend({
   indexHost: z.string().trim(),
   namespace: z.string().trim().min(1),
+  apiVersion: z.string().trim().min(1).default("2026-07"),
+  apiMode: z.enum(["auto", "documents", "legacy_records"]).default("auto"),
 });
 
 const AgentMailConnectorConfigSchema = BaseConnectorConfigSchema.extend({
@@ -88,6 +95,7 @@ export const QuibbleConfigSchema = z.object({
   }),
   connectors: z.object({
     groq: GroqConnectorConfigSchema,
+    ollama: OllamaConnectorConfigSchema,
     openrouter: OpenRouterConnectorConfigSchema,
     github: GitHubConnectorConfigSchema,
     box: BoxConnectorConfigSchema,

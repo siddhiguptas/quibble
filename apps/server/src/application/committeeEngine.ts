@@ -350,6 +350,7 @@ export class RunCommitteeUseCase {
             .join("\n\n"),
           schema: DeliberationTurnPayloadSchema,
           schemaName: "DebateTurn",
+          preferGroqModel: input.round >= 2 ? "fallback" : "primary",
           temperature: input.isDerail ? 0.9 : 0.65,
           maxTokens: 220,
         });

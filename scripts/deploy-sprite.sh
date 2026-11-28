@@ -17,7 +17,8 @@ sprite-env services create web \
   --cmd node \
   --args "apps/server/dist/index.js" \
   --dir /home/sprite/quibble \
-  --http-port 3000
+  --http-port 3000 \
+  --no-stream
 
 echo "[quibble] Exposing Sprite public HTTP URL..."
 sprite config update --url-auth public

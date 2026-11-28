@@ -68,9 +68,11 @@ export class LLMRouterError extends Error {
 
 interface RouteTarget {
   readonly provider: LLMProvider;
-  readonly model: string;
+  readonly models: readonly string[];
   readonly path: string;
   readonly timeoutMs: number;
+  readonly useJsonResponseFormat: boolean;
+  readonly openRouterReasoningLow?: boolean;
 }
 
 function buildSchemaPromptBlock(schema: z.ZodType<unknown>, schemaName: string): string {
@@ -133,6 +135,13 @@ export class LLMRouter {
       completionTokens: 0,
       totalTokens: 0,
     },
+    ollama: {
+      calls: 0,
+      failures: 0,
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+    },
     openrouter: {
       calls: 0,
       failures: 0,
@@ -160,6 +169,15 @@ export class LLMRouter {
             totalTokens: this.totals.groq.totalTokens,
           },
         },
+        ollama: {
+          calls: this.totals.ollama.calls,
+          failures: this.totals.ollama.failures,
+          usage: {
+            promptTokens: this.totals.ollama.promptTokens,
+            completionTokens: this.totals.ollama.completionTokens,
+            totalTokens: this.totals.ollama.totalTokens,
+          },
+        },
         openrouter: {
           calls: this.totals.openrouter.calls,
           failures: this.totals.openrouter.failures,
@@ -177,25 +195,47 @@ export class LLMRouter {
     request: StructuredLLMRequest<TOutput>,
   ): Promise<StructuredLLMResult<TOutput>> {
     const groqCfg = getConnectorConfig(this.config, "groq");
+    const ollamaCfg = getConnectorConfig(this.config, "ollama");
     const openrouterCfg = getConnectorConfig(this.config, "openrouter");
     const groqModel =
       request.preferGroqModel === "fallback" ? groqCfg.fallbackModel : groqCfg.primaryModel;
 
+    const alternateGroqModel =
+      groqModel === groqCfg.primaryModel ? groqCfg.fallbackModel : groqCfg.primaryModel;
+    const groqModels =
+      alternateGroqModel && alternateGroqModel !== groqModel
+        ? [groqModel, alternateGroqModel]
+        : [groqModel];
+
+    // 3-tier failover: Groq (primary -> fallback model) -> Ollama -> OpenRouter (2x free route attempts)
     const routes: RouteTarget[] = [];
     if (groqCfg.enabled) {
       routes.push({
         provider: "groq",
-        model: groqModel,
+        models: groqModels,
         path: groqCfg.chatPath,
         timeoutMs: request.timeoutMs ?? groqCfg.timeoutMs,
+        useJsonResponseFormat: true,
+      });
+    }
+    if (ollamaCfg.enabled) {
+      routes.push({
+        provider: "ollama",
+        models: [ollamaCfg.model],
+        path: ollamaCfg.chatPath,
+        timeoutMs: request.timeoutMs ?? ollamaCfg.timeoutMs,
+        useJsonResponseFormat: false,
       });
     }
     if (openrouterCfg.enabled) {
       routes.push({
         provider: "openrouter",
-        model: openrouterCfg.model,
+        // Repeat model once so openrouter/free can rotate to a fresh backend if the first returns empty reasoning output
+        models: [openrouterCfg.model, openrouterCfg.model],
         path: openrouterCfg.chatPath,
         timeoutMs: request.timeoutMs ?? openrouterCfg.timeoutMs,
+        useJsonResponseFormat: false,
+        openRouterReasoningLow: true,
       });
     }
 
@@ -217,20 +257,25 @@ export class LLMRouter {
         this.totalFailovers += 1;
       }
 
-      try {
-        this.totals[route.provider].calls += 1;
-        const response = await this.gateway.request({
-          connector: route.provider,
-          path: route.path,
-          method: "POST",
-          timeoutMs: route.timeoutMs,
-          maxRetries: route.provider === "groq" ? 1 : 2,
-          responseSchema: ChatCompletionResponseSchema,
-          body: {
-            model: route.model,
+      let lastRouteErr: unknown = null;
+      let lastTriedModel = route.models[0] ?? "";
+
+      for (let mIdx = 0; mIdx < route.models.length; mIdx++) {
+        const modelName = route.models[mIdx];
+        if (!modelName) {
+          continue;
+        }
+        lastTriedModel = modelName;
+
+        try {
+          this.totals[route.provider].calls += 1;
+          // Reasoning models consume completion tokens before content; give OpenRouter extra headroom
+          const minTokens = route.provider === "openrouter" ? 1800 : 800;
+          const maxTokens = Math.max(minTokens, request.maxTokens ?? 900);
+          const body: Record<string, unknown> = {
+            model: modelName,
             temperature: request.temperature ?? 0.7,
-            max_tokens: request.maxTokens ?? 900,
-            response_format: { type: "json_object" },
+            max_tokens: maxTokens,
             messages: [
               {
                 role: "system",
@@ -241,59 +286,91 @@ export class LLMRouter {
                 content: request.userPrompt,
               },
             ],
-          },
-        });
+          };
+          if (route.useJsonResponseFormat) {
+            body.response_format = { type: "json_object" };
+          }
+          if (route.provider === "groq" && modelName.includes("gpt-oss")) {
+            body.reasoning_effort = "low";
+          }
+          if (route.openRouterReasoningLow) {
+            body.reasoning = { effort: "low" };
+          }
 
-        const firstChoice = response.data.choices[0];
-        const rawText = firstChoice?.message.content ?? "";
-        if (!rawText.trim()) {
-          throw new Error(`Empty completion content returned by ${route.provider}`);
+          const response = await this.gateway.request({
+            connector: route.provider,
+            path: route.path,
+            method: "POST",
+            timeoutMs: route.timeoutMs,
+            maxRetries: 1,
+            responseSchema: ChatCompletionResponseSchema,
+            body,
+          });
+
+          const firstChoice = response.data.choices[0];
+          const rawText = firstChoice?.message.content ?? "";
+          if (!rawText.trim()) {
+            throw new Error(`Empty completion content returned by ${route.provider}`);
+          }
+
+          const parsedJson = extractJsonPayload(rawText);
+          const validated = request.schema.safeParse(parsedJson);
+          if (!validated.success) {
+            const issues = validated.error.issues
+              .map((issue) => `${issue.path.join(".") || "root"}: ${issue.message}`)
+              .join("; ");
+            throw new Error(`Structured output Zod validation failed: ${issues}`);
+          }
+
+          const usage = normalizeUsage(response.data.usage);
+          this.totals[route.provider].promptTokens += usage.promptTokens;
+          this.totals[route.provider].completionTokens += usage.completionTokens;
+          this.totals[route.provider].totalTokens += usage.totalTokens;
+
+          return {
+            data: validated.data,
+            rawText,
+            metadata: {
+              provider: route.provider,
+              model: response.data.model ?? modelName,
+              attemptCount: index + 1,
+              failoversUsed,
+              latencyMs: response.latencyMs,
+              usage,
+            },
+          };
+        } catch (err) {
+          lastRouteErr = err;
+          // Only retry another model within the same provider on retryable model/rate/output failures
+          const shouldRetryWithinProvider =
+            mIdx + 1 < route.models.length &&
+            (!(err instanceof GatewayError) ||
+              err.retryable ||
+              err.status === 429 ||
+              err.status === 404);
+          if (!shouldRetryWithinProvider) {
+            break;
+          }
         }
+      }
 
-        const parsedJson = extractJsonPayload(rawText);
-        const validated = request.schema.safeParse(parsedJson);
-        if (!validated.success) {
-          const issues = validated.error.issues
-            .map((issue) => `${issue.path.join(".") || "root"}: ${issue.message}`)
-            .join("; ");
-          throw new Error(`Structured output Zod validation failed: ${issues}`);
-        }
-
-        const usage = normalizeUsage(response.data.usage);
-        this.totals[route.provider].promptTokens += usage.promptTokens;
-        this.totals[route.provider].completionTokens += usage.completionTokens;
-        this.totals[route.provider].totalTokens += usage.totalTokens;
-
-        return {
-          data: validated.data,
-          rawText,
-          metadata: {
-            provider: route.provider,
-            model: response.data.model ?? route.model,
-            attemptCount: index + 1,
-            failoversUsed,
-            latencyMs: response.latencyMs,
-            usage,
-          },
-        };
-      } catch (err) {
+      if (lastRouteErr) {
         this.totals[route.provider].failures += 1;
-        if (err instanceof GatewayError) {
+        if (lastRouteErr instanceof GatewayError) {
           failures.push({
             provider: route.provider,
-            model: route.model,
-            reason: err.message,
-            gatewayCode: err.code,
-            status: err.status,
+            model: lastTriedModel,
+            reason: lastRouteErr.message,
+            gatewayCode: lastRouteErr.code,
+            status: lastRouteErr.status,
           });
-          // Continue to automatic failover route on 429/5xx/timeout/sabotage/unconfigured/schema
           continue;
         }
 
         failures.push({
           provider: route.provider,
-          model: route.model,
-          reason: err instanceof Error ? err.message : String(err),
+          model: lastTriedModel,
+          reason: lastRouteErr instanceof Error ? lastRouteErr.message : String(lastRouteErr),
           gatewayCode: null,
           status: null,
         });

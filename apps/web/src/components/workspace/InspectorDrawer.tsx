@@ -26,7 +26,7 @@ const DEFAULT_HOPS_META: ReadonlyArray<{
   readonly title: string;
 }> = [
   { hopId: "intake-agentmail", order: 1, provider: "agentmail", title: "Intake Docket Verification" },
-  { hopId: "llm-consensus", order: 2, provider: "groq", title: "LLM Transcript Hash Seal" },
+  { hopId: "llm-consensus", order: 2, provider: "groq / ollama / openrouter", title: "LLM Transcript Hash Seal" },
   { hopId: "pinecone-precedent", order: 3, provider: "pinecone", title: "Pinecone Precedent Upsert" },
   { hopId: "github-open-issue", order: 4, provider: "github", title: "GitHub Public Record Open" },
   { hopId: "box-notarize-memo", order: 5, provider: "box", title: "Box Notarized Archive" },

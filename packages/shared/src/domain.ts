@@ -10,6 +10,7 @@ export const PERSONA_IDS = [
 
 export const CONNECTOR_KEYS = [
   "groq",
+  "ollama",
   "openrouter",
   "github",
   "box",
@@ -95,7 +96,7 @@ export const HopSabotageStateSchema = z.object({
 });
 export type HopSabotageState = z.infer<typeof HopSabotageStateSchema>;
 
-export const LLMProviderSchema = z.enum(["groq", "openrouter"]);
+export const LLMProviderSchema = z.enum(["groq", "ollama", "openrouter"]);
 export type LLMProvider = z.infer<typeof LLMProviderSchema>;
 
 export const TokenUsageSchema = z.object({
@@ -126,6 +127,7 @@ export const LLMRouterMetricsSchema = z.object({
   totalFailovers: z.number().int().nonnegative(),
   byProvider: z.object({
     groq: LLMProviderTotalsSchema,
+    ollama: LLMProviderTotalsSchema,
     openrouter: LLMProviderTotalsSchema,
   }),
 });

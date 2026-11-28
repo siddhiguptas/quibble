@@ -18,13 +18,34 @@ import { createQuibbleServer } from "../interfaces/http/server.js";
 function makeFullyConfiguredTestConfig(base: Readonly<QuibbleConfig>): QuibbleConfig {
   const cloned = structuredClone(base) as QuibbleConfig;
   cloned.connectors.groq.connectionId = "conn_groq_live";
+  cloned.connectors.ollama.connectionId = "conn_ollama_live";
   cloned.connectors.openrouter.connectionId = "conn_openrouter_live";
   cloned.connectors.pinecone.connectionId = "conn_pinecone_live";
   cloned.connectors.github.connectionId = "conn_github_live";
   cloned.connectors.box.connectionId = "conn_box_live";
+  cloned.connectors.box.enabled = true;
   cloned.connectors.slack.connectionId = "conn_slack_live";
+  cloned.connectors.slack.enabled = true;
   cloned.connectors.pushover.connectionId = "conn_pushover_live";
+  cloned.connectors.pushover.enabled = true;
   cloned.connectors.agentmail.connectionId = "conn_agentmail_live";
+  return cloned;
+}
+
+function makeUnconfiguredTestConfig(base: Readonly<QuibbleConfig>): QuibbleConfig {
+  const cloned = structuredClone(base) as QuibbleConfig;
+  cloned.connectors.groq.connectionId = "conn_groq_unconfigured";
+  cloned.connectors.ollama.connectionId = "conn_ollama_unconfigured";
+  cloned.connectors.openrouter.connectionId = "conn_openrouter_unconfigured";
+  cloned.connectors.pinecone.connectionId = "conn_pinecone_unconfigured";
+  cloned.connectors.github.connectionId = "conn_github_unconfigured";
+  cloned.connectors.box.connectionId = "conn_box_unconfigured";
+  cloned.connectors.box.enabled = false;
+  cloned.connectors.slack.connectionId = "conn_slack_unconfigured";
+  cloned.connectors.slack.enabled = false;
+  cloned.connectors.pushover.connectionId = "conn_pushover_unconfigured";
+  cloned.connectors.pushover.enabled = false;
+  cloned.connectors.agentmail.connectionId = "conn_agentmail_unconfigured";
   return cloned;
 }
 
@@ -63,18 +84,25 @@ function createFullChainMockFetch(state: {
     }
 
     if (url.includes("/conn_pinecone_live/")) {
-      if (url.endsWith("/vectors/upsert")) {
-        return new Response(JSON.stringify({ upsertedCount: 1 }), {
-          status: 200,
+      if (url.includes("/documents/search")) {
+        return new Response(
+          JSON.stringify({
+            matches: [{ _id: "prev_1", _score: 0.72, chunk_text: "Prior grudge" }],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      if (url.includes("/documents/upsert")) {
+        return new Response(JSON.stringify({ upserted_count: 1 }), {
+          status: 202,
           headers: { "content-type": "application/json" },
         });
       }
-      if (url.includes("/vectors/fetch")) {
-        const parsedUrl = new URL(url);
-        const vecId = parsedUrl.searchParams.get("ids") ?? "quibble_run_chain_1";
+      if (url.endsWith("/describe_index_stats")) {
         return new Response(
           JSON.stringify({
-            vectors: { [vecId]: { id: vecId, metadata: { runId: "run_chain_1" } } },
+            namespaces: { quibble: { vectorCount: 2 } },
+            totalVectorCount: 2,
           }),
           { status: 200, headers: { "content-type": "application/json" } },
         );
@@ -290,7 +318,7 @@ test("ChainEngine skips unconfigured connectors gracefully and reroutes sabotage
   const store = new SqliteStateStore(path.join(tmpDir, "state.db"));
 
   try {
-    const cfg = loadQuibbleConfig();
+    const cfg = makeUnconfiguredTestConfig(loadQuibbleConfig());
     const gateway = new GatewayClient(cfg, { sleepImpl: async () => undefined });
     const eventBus = new RunEventBus(store);
     const artifactsDir = path.join(tmpDir, "artifacts");
@@ -414,7 +442,7 @@ test("Fastify HTTP, SSE replay, Fleet, Chaos, and Static SPA routes work end-to-
       sprites: unknown[];
       envProof: { secretsFound: number; gatewayMode: boolean };
     };
-    assert.ok(fleetJson.sprites.length >= 6);
+    assert.ok(fleetJson.sprites.length >= 3);
     assert.equal(fleetJson.envProof.secretsFound, 0);
     assert.equal(fleetJson.envProof.gatewayMode, true);
 

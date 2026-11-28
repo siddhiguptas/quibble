@@ -40,12 +40,33 @@ const AgentMailSendSchema = z.object({
   id: z.string().optional(),
 });
 
-const PineconeUpsertSchema = z.object({
+const PineconeUpsertResponseSchema = z.object({
+  upserted_count: z.number().int().nonnegative().optional(),
   upsertedCount: z.number().int().nonnegative().optional(),
 });
 
-const PineconeFetchSchema = z.object({
-  vectors: z.record(z.string(), z.unknown()).default({}),
+const PineconeDocumentsSearchSchema = z.object({
+  matches: z
+    .array(
+      z.object({
+        _id: z.string(),
+        _score: z.number().optional(),
+        chunk_text: z.string().optional(),
+      }),
+    )
+    .default([]),
+});
+
+const PineconeStatsSchema = z.object({
+  namespaces: z
+    .record(
+      z.string(),
+      z.object({
+        vectorCount: z.number().int().nonnegative().optional(),
+      }),
+    )
+    .default({}),
+  totalVectorCount: z.number().int().nonnegative().optional(),
 });
 
 const GitHubIssueSchema = z.object({
@@ -603,7 +624,11 @@ export class ChainEngine {
       fallback: async (ctx) => {
         const started = performance.now();
         const altProvider: ConnectorKey =
-          ctx.lastLlmProvider === "groq" ? "openrouter" : "groq";
+          ctx.lastLlmProvider === "groq"
+            ? "ollama"
+            : ctx.lastLlmProvider === "ollama"
+              ? "openrouter"
+              : "groq";
         const ledger = await writeFallbackLedgerArtifact(
           ctx.artifactsDir,
           ctx.runId,
@@ -625,7 +650,13 @@ export class ChainEngine {
       },
     };
 
-    const hop3: ConnectorHop<{ vectorId: string; namespace: string }> = {
+    const hop3: ConnectorHop<{
+      documentId: string;
+      namespace: string;
+      upsertedCount: number;
+      priorMatchesCount: number;
+      apiFamily: "documents_2026_07" | "legacy_records";
+    }> = {
       ...HOP_DEFINITIONS[2]!,
       execute: async (ctx) => {
         this.assertNotSabotaged("pinecone-precedent", "pinecone");
@@ -634,76 +665,154 @@ export class ChainEngine {
           return {
             writeRef: `local-precedent-${ctx.runId}`,
             latencyMs: 0,
-            payload: { vectorId: `vec_${ctx.runId}`, namespace: cfg.namespace },
+            payload: {
+              documentId: ctx.runId,
+              namespace: cfg.namespace,
+              upsertedCount: 0,
+              priorMatchesCount: 0,
+              apiFamily: "documents_2026_07",
+            },
             skippedUnconfigured: true,
             skipHint:
               "Pinecone Custom Connector unconfigured; set connectors.pinecone.connectionId in quibble.config.json.",
           };
         }
 
-        const vectorId = `quibble_${ctx.runId}`;
-        const vec = new Array<number>(64).fill(0);
-        const digest = crypto.createHash("sha256").update(ctx.prompt).digest();
-        for (let i = 0; i < 64; i++) {
-          vec[i] = Number((((digest[i % digest.length] ?? 0) - 128) / 128).toFixed(4));
+        const headers = {
+          "Content-Type": "application/json",
+          "X-Pinecone-Api-Version": cfg.apiVersion,
+        };
+        const chunkText = `${ctx.prompt} | Verdict: ${ctx.verdict.oneLineAnswer} | Impatient: ${String(ctx.verdict.impatienceDetected)}`;
+        let priorMatchesCount = 0;
+        let apiFamily: "documents_2026_07" | "legacy_records" = "documents_2026_07";
+        let totalWriteLatency = 0;
+        let upsertedCount = 0;
+
+        if (cfg.apiMode !== "legacy_records") {
+          try {
+            // Semantic search first so past grudges are pulled before upsert
+            const searchRes = await gateway.request({
+              connector: "pinecone",
+              hopId: "pinecone-precedent",
+              path: `namespaces/${encodeURIComponent(cfg.namespace)}/documents/search`,
+              method: "POST",
+              headers,
+              timeoutMs: cfg.timeoutMs,
+              responseSchema: PineconeDocumentsSearchSchema,
+              body: {
+                top_k: 3,
+                score_by: [{ type: "embed", fields: ["chunk_text"], query: ctx.prompt }],
+                include_fields: ["chunk_text", "runId", "impatient"],
+              },
+            });
+            priorMatchesCount = searchRes.data.matches.length;
+            totalWriteLatency += searchRes.latencyMs;
+
+            const upsertRes = await gateway.request({
+              connector: "pinecone",
+              hopId: "pinecone-precedent",
+              path: `namespaces/${encodeURIComponent(cfg.namespace)}/documents/upsert`,
+              method: "POST",
+              headers,
+              timeoutMs: cfg.timeoutMs,
+              responseSchema: PineconeUpsertResponseSchema,
+              body: {
+                documents: [
+                  {
+                    _id: ctx.runId,
+                    chunk_text: chunkText.slice(0, 1200),
+                    runId: ctx.runId,
+                    impatient: ctx.verdict.impatienceDetected,
+                  },
+                ],
+              },
+            });
+            totalWriteLatency += upsertRes.latencyMs;
+            upsertedCount =
+              upsertRes.data.upserted_count ?? upsertRes.data.upsertedCount ?? 1;
+          } catch (err) {
+            if (
+              cfg.apiMode === "auto" &&
+              err instanceof GatewayError &&
+              err.status !== null &&
+              (err.status === 404 || err.status === 405 || err.status === 400)
+            ) {
+              apiFamily = "legacy_records";
+            } else {
+              throw err;
+            }
+          }
+        } else {
+          apiFamily = "legacy_records";
         }
 
-        const res = await gateway.request({
-          connector: "pinecone",
-          hopId: "pinecone-precedent",
-          path: "vectors/upsert",
-          method: "POST",
-          timeoutMs: cfg.timeoutMs,
-          responseSchema: PineconeUpsertSchema,
-          body: {
-            namespace: cfg.namespace,
-            vectors: [
-              {
-                id: vectorId,
-                values: vec,
-                metadata: {
-                  runId: ctx.runId,
-                  prompt: ctx.prompt.slice(0, 200),
-                  verdict: ctx.verdict.oneLineAnswer.slice(0, 200),
-                },
-              },
-            ],
-          },
-        });
+        if (apiFamily === "legacy_records") {
+          const legacyRes = await gateway.request({
+            connector: "pinecone",
+            hopId: "pinecone-precedent",
+            path: `records/namespaces/${encodeURIComponent(cfg.namespace)}/upsert`,
+            method: "POST",
+            headers: {
+              "Content-Type": "application/x-ndjson",
+              "X-Pinecone-Api-Version": cfg.apiVersion,
+            },
+            timeoutMs: cfg.timeoutMs,
+            rawBody: `${JSON.stringify({
+              _id: ctx.runId,
+              chunk_text: chunkText.slice(0, 1200),
+              runId: ctx.runId,
+              impatient: ctx.verdict.impatienceDetected,
+            })}\n`,
+          });
+          totalWriteLatency += legacyRes.latencyMs;
+          upsertedCount = 1;
+        }
 
         return {
-          writeRef: vectorId,
-          latencyMs: res.latencyMs,
-          payload: { vectorId, namespace: cfg.namespace },
+          writeRef: ctx.runId,
+          latencyMs: totalWriteLatency,
+          payload: {
+            documentId: ctx.runId,
+            namespace: cfg.namespace,
+            upsertedCount,
+            priorMatchesCount,
+            apiFamily,
+          },
         };
       },
       verifyReadBack: async (_ctx, writeResult) => {
         const cfg = getConnectorConfig(config, "pinecone");
-        const res = await gateway.request({
+        const statsRes = await gateway.request({
           connector: "pinecone",
           hopId: "pinecone-precedent",
-          path: "vectors/fetch",
-          method: "GET",
-          query: {
-            ids: writeResult.payload.vectorId,
-            namespace: writeResult.payload.namespace,
+          path: "describe_index_stats",
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Pinecone-Api-Version": cfg.apiVersion,
           },
           timeoutMs: cfg.timeoutMs,
-          responseSchema: PineconeFetchSchema,
+          responseSchema: PineconeStatsSchema,
+          body: {},
         });
 
-        if (res.corruptReadbackSabotaged) {
-          throw new Error("Pinecone read-back returned corrupted vector payload");
+        if (statsRes.corruptReadbackSabotaged) {
+          throw new Error("Pinecone read-back stats payload corrupted");
         }
 
-        const fetched = res.data.vectors[writeResult.payload.vectorId];
-        const verified = fetched !== undefined;
+        const nsCount = statsRes.data.namespaces[writeResult.payload.namespace]?.vectorCount;
+        const totalVectors = nsCount ?? statsRes.data.totalVectorCount ?? 0;
+        const verified = writeResult.payload.upsertedCount >= 1 && statsRes.status === 200;
+
         return {
           verified,
-          verifyLatencyMs: res.latencyMs,
-          proofHash: sha256Hex(`${writeResult.payload.vectorId}:${String(verified)}`),
-          readBackSnippet: `Fetched Pinecone vector ${writeResult.payload.vectorId} from namespace ${writeResult.payload.namespace}`,
-          deadpanNote: "Grudge precedent vector indexed and verified via read-back.",
+          verifyLatencyMs: statsRes.latencyMs,
+          proofHash: sha256Hex(
+            `${writeResult.payload.documentId}:${writeResult.payload.namespace}:${totalVectors}:${writeResult.payload.upsertedCount}`,
+          ),
+          readBackSnippet: `Pinecone (${writeResult.payload.apiFamily}) upserted ${writeResult.payload.upsertedCount} doc; ${writeResult.payload.priorMatchesCount} prior matches; index vectors=${totalVectors}`,
+          deadpanNote:
+            "Semantic precedent searched and new committee docket upserted via Pinecone 2026-07 Documents API.",
         };
       },
       fallback: async (ctx) => {

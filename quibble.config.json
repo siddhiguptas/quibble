@@ -13,10 +13,10 @@
     "apiBaseUrl": "https://api.sprites.dev",
     "gatewayBaseUrl": "https://api.sprites.dev/v1/gateway",
     "defaultRegion": "ord",
-    "workerSpriteName": "quibble-worker",
+    "workerSpriteName": "quibble-slouch",
     "personas": {
       "quibble": {
-        "spriteName": "quibble-chair",
+        "spriteName": "quibble-core",
         "region": "ord",
         "ramMB": 512,
         "cpus": 1
@@ -34,13 +34,13 @@
         "cpus": 1
       },
       "dread": {
-        "spriteName": "quibble-dread",
+        "spriteName": "quibble-core",
         "region": "ord",
         "ramMB": 512,
         "cpus": 1
       },
       "relay": {
-        "spriteName": "quibble-relay",
+        "spriteName": "quibble-core",
         "region": "ord",
         "ramMB": 512,
         "cpus": 1
@@ -50,17 +50,26 @@
   "connectors": {
     "groq": {
       "provider": "custom_api",
-      "connectionId": "conn_groq_unconfigured",
+      "connectionId": "H-_FMPIaWmh0PKAkKP6H0A",
       "enabled": true,
       "displayName": "Groq Custom Inference",
-      "chatPath": "openai/v1/chat/completions",
+      "chatPath": "v1/chat/completions",
       "primaryModel": "openai/gpt-oss-120b",
       "fallbackModel": "qwen/qwen3.8-27b",
       "timeoutMs": 20000
     },
+    "ollama": {
+      "provider": "ollama",
+      "connectionId": "BB3XqelseMOS6M9y2Htx4Q",
+      "enabled": true,
+      "displayName": "Ollama Cloud Inference",
+      "chatPath": "v1/chat/completions",
+      "model": "gpt-oss:120b",
+      "timeoutMs": 25000
+    },
     "openrouter": {
       "provider": "openrouter",
-      "connectionId": "conn_openrouter_unconfigured",
+      "connectionId": "Alqvd4Ghv2Fk9ZxJ4oTbNg",
       "enabled": true,
       "displayName": "OpenRouter Failover Inference",
       "chatPath": "v1/chat/completions",
@@ -69,43 +78,45 @@
     },
     "github": {
       "provider": "github",
-      "connectionId": "conn_github_unconfigured",
+      "connectionId": "8kpj7-3rUasynFMKHtNAoA",
       "enabled": true,
       "displayName": "GitHub Public Record",
-      "repoOwner": "quibble-committee",
-      "repoName": "quibble-public-ledger",
-      "timeoutMs": 12000
+      "repoOwner": "siddhiguptas",
+      "repoName": "quibble-ledger",
+      "timeoutMs": 15000
     },
     "box": {
       "provider": "box",
       "connectionId": "conn_box_unconfigured",
-      "enabled": true,
+      "enabled": false,
       "displayName": "Box Notarized Archive",
       "folderId": "0",
       "timeoutMs": 15000
     },
     "pinecone": {
       "provider": "custom_api",
-      "connectionId": "conn_pinecone_unconfigured",
+      "connectionId": "y3XJCaeXdWq2I1rDqStYMw",
       "enabled": true,
       "displayName": "Pinecone Grudge Ledger",
       "indexHost": "",
-      "namespace": "quibble-precedents",
-      "timeoutMs": 12000
+      "namespace": "quibble",
+      "apiVersion": "2026-07",
+      "apiMode": "auto",
+      "timeoutMs": 15000
     },
     "agentmail": {
       "provider": "agentmail",
-      "connectionId": "conn_agentmail_unconfigured",
+      "connectionId": "QmwA2jE_tDF2drHewBsZ5A",
       "enabled": true,
       "displayName": "AgentMail Ransom Dispatch",
-      "inboxId": "quibble-committee@agentmail.to",
-      "defaultRecipient": "petitioner@example.com",
-      "timeoutMs": 12000
+      "inboxId": "siddhiguptas@agentmail.to",
+      "defaultRecipient": "siddhigupta811@gmail.com",
+      "timeoutMs": 15000
     },
     "slack": {
       "provider": "slack",
       "connectionId": "conn_slack_unconfigured",
-      "enabled": true,
+      "enabled": false,
       "displayName": "Slack Executive Broadcast",
       "channelId": "C00000000",
       "timeoutMs": 10000
@@ -113,7 +124,7 @@
     "pushover": {
       "provider": "custom_api",
       "connectionId": "conn_pushover_unconfigured",
-      "enabled": true,
+      "enabled": false,
       "displayName": "Pushover Physical Pager",
       "routingGroup": "committee-pager",
       "timeoutMs": 10000

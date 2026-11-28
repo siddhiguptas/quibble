@@ -337,6 +337,12 @@ export async function createQuibbleServer(
         return store.getHostageState(runId);
       }
 
+      if (run.phase === "failed" || run.phase === "restored") {
+        return reply.status(409).send({
+          error: `Run "${runId}" is already in terminal phase "${run.phase}" and cannot enter Hostage Mode.`,
+        });
+      }
+
       if (run.phase === "completed" && run.oneLineVerdict) {
         try {
           const hostage = await hostageUseCase.triggerLock({
