@@ -148,3 +148,18 @@
     transform: scale(1.25);
   }
 }
+
+@keyframes dash-flow {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.svg-dash-flow {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: dash-flow 0.9s linear infinite;
+  }
+}

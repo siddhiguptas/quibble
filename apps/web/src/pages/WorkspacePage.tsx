@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  FastForward,
   HourglassHigh,
   List,
+  Play,
+  SkipForward,
   SlidersHorizontal,
 } from "@phosphor-icons/react";
 import type {
-  AbsurdityMetrics,
-  CommitteeMessageEvent,
   CommitteePhase,
   EnvProofAudit,
   HopId,
-  HopReceipt,
   HopSabotageState,
   HostageState,
-  OsProofArtifactEvent,
   QuibbleSSEEvent,
   RunListResponse,
+  RunSummary,
   SpriteTelemetry,
 } from "@quibble/shared";
 import {
@@ -27,6 +27,7 @@ import {
   Sidebar,
   type WorkspaceFocusSection,
 } from "../components/workspace/Sidebar.js";
+import { useChoreographedTimeline } from "../hooks/useChoreographedTimeline.js";
 import {
   connectRunStream,
   createRun,
@@ -62,6 +63,13 @@ const EMPTY_RUN_LIST: RunListResponse = {
   runs: [],
 };
 
+const TERMINAL_PHASES = new Set<CommitteePhase>([
+  "completed",
+  "hostage_locked",
+  "restored",
+  "failed",
+]);
+
 export function WorkspacePage() {
   const { params, navigate } = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -80,24 +88,10 @@ export function WorkspacePage() {
   const [activeRunId, setActiveRunId] = useState<string | null>(
     params.get("run"),
   );
-  const [promptText, setPromptText] = useState("");
-  const [phase, setPhase] = useState<CommitteePhase>("idle");
-  const [turns, setTurns] = useState<CommitteeMessageEvent[]>([]);
-  const [envProof, setEnvProof] = useState<EnvProofAudit | null>(null);
-  const [verification, setVerification] =
-    useState<OsProofArtifactEvent | null>(null);
-  const [hops, setHops] = useState<HopReceipt[]>([]);
-  const [activeHopId, setActiveHopId] = useState<HopId | null>(null);
-  const [hostage, setHostage] = useState<HostageState>(EMPTY_HOSTAGE);
-  const [verdict, setVerdict] = useState<string | null>(null);
-  const [formalMemoMarkdown, setFormalMemoMarkdown] = useState<string | null>(
-    null,
-  );
-  const [absurdityJustification, setAbsurdityJustification] = useState<
-    string | null
-  >(null);
-  const [metrics, setMetrics] = useState<AbsurdityMetrics | null>(null);
-  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [rawEvents, setRawEvents] = useState<QuibbleSSEEvent[]>([]);
+  const [fallbackSummary, setFallbackSummary] = useState<RunSummary | null>(null);
+  const [isHistoricalTerminal, setIsHistoricalTerminal] = useState(false);
+  const [requestErrorBanner, setRequestErrorBanner] = useState<string | null>(null);
 
   const [submittingRun, setSubmittingRun] = useState(false);
   const [apologySubmitting, setApologySubmitting] = useState(false);
@@ -105,6 +99,14 @@ export function WorkspacePage() {
   const [hurrySending, setHurrySending] = useState(false);
 
   const autoLaunchedKeyRef = useRef<string | null>(null);
+  const liveRunIdsRef = useRef<Set<string>>(new Set());
+
+  const timeline = useChoreographedTimeline({
+    runId: activeRunId,
+    rawEvents,
+    fallbackSummary,
+    initialInstant: isHistoricalTerminal,
+  });
 
   const refreshSidebarAndFleet = useCallback(async () => {
     try {
@@ -129,25 +131,17 @@ export function WorkspacePage() {
   const loadRunSnapshot = useCallback(async (runId: string) => {
     try {
       const summary = await fetchRunSummary(runId);
-      setActiveRunId(summary.runId);
-      setPromptText(summary.prompt);
-      setPhase(summary.phase);
-      setTurns(summary.turns);
-      setEnvProof(summary.envProof);
-      setVerification(summary.verification);
-      setHops(summary.hops);
-      setHostage(summary.hostage);
-      setVerdict(summary.oneLineVerdict);
-      setFormalMemoMarkdown(summary.formalMemoMarkdown);
-      setAbsurdityJustification(summary.absurdityJustification);
-      setMetrics(summary.metrics);
+      setFallbackSummary(summary);
       setSabotageStates(summary.sabotage);
       if (summary.sprites.length > 0) {
         setSprites(summary.sprites);
       }
-      setErrorBanner(null);
+      if (!liveRunIdsRef.current.has(runId) && TERMINAL_PHASES.has(summary.phase)) {
+        setIsHistoricalTerminal(true);
+      }
+      setRequestErrorBanner(null);
     } catch (err) {
-      setErrorBanner(
+      setRequestErrorBanner(
         err instanceof Error ? err.message : "Failed to load run snapshot",
       );
     }
@@ -156,29 +150,32 @@ export function WorkspacePage() {
   const handleStartRun = useCallback(
     async (prompt: string, email?: string) => {
       setSubmittingRun(true);
-      setErrorBanner(null);
-      setTurns([]);
-      setEnvProof(null);
-      setVerification(null);
-      setHops([]);
-      setActiveHopId(null);
-      setHostage(EMPTY_HOSTAGE);
-      setVerdict(null);
-      setFormalMemoMarkdown(null);
-      setAbsurdityJustification(null);
-      setMetrics(null);
-      setPromptText(prompt);
-      setPhase("convening");
+      setRequestErrorBanner(null);
+      setRawEvents([]);
+      setFallbackSummary(null);
+      setIsHistoricalTerminal(false);
 
       try {
         const created = await createRun({ prompt, email });
+        liveRunIdsRef.current.add(created.runId);
+        setRawEvents([
+          {
+            type: "run:state",
+            runId: created.runId,
+            prompt,
+            phase: created.phase,
+            executionMode: created.executionMode,
+            detail: "Emergency committee docket opened.",
+            timestamp: new Date().toISOString(),
+          },
+        ]);
         setActiveRunId(created.runId);
         navigate(`/app?run=${encodeURIComponent(created.runId)}`, {
           replace: true,
         });
         void refreshSidebarAndFleet();
       } catch (err) {
-        setErrorBanner(
+        setRequestErrorBanner(
           err instanceof Error ? err.message : "Failed to start committee run",
         );
       } finally {
@@ -204,9 +201,12 @@ export function WorkspacePage() {
     }
 
     if (queryRun && queryRun !== activeRunId) {
-      void loadRunSnapshot(queryRun);
+      setRawEvents([]);
+      setFallbackSummary(null);
+      setIsHistoricalTerminal(!liveRunIdsRef.current.has(queryRun));
+      setActiveRunId(queryRun);
     }
-  }, [activeRunId, handleStartRun, loadRunSnapshot, params]);
+  }, [activeRunId, handleStartRun, params]);
 
   // Connect SSE stream whenever activeRunId changes
   useEffect(() => {
@@ -217,102 +217,28 @@ export function WorkspacePage() {
     void loadRunSnapshot(activeRunId);
 
     const disconnect = connectRunStream(activeRunId, (evt: QuibbleSSEEvent) => {
-      switch (evt.type) {
-        case "run:state":
-          setPromptText(evt.prompt);
-          setPhase(evt.phase);
-          if (evt.phase === "completed" || evt.phase === "hostage_locked" || evt.phase === "restored" || evt.phase === "failed") {
-            void refreshSidebarAndFleet();
-          }
-          break;
-
-        case "committee:message":
-          setTurns((prev) => {
-            if (prev.some((t) => t.turnIndex === evt.turnIndex)) {
-              return prev;
-            }
-            return [...prev, evt];
-          });
-          break;
-
-        case "security:env_proof":
-          setEnvProof(evt.proof);
-          setFleetEnvProof(evt.proof);
-          break;
-
-        case "os:proof_artifact":
-          setVerification(evt);
-          break;
-
-        case "chain:hop_start":
-          setActiveHopId(evt.hopId);
-          setInspectorTab("chain");
-          break;
-
-        case "chain:hop_receipt":
-          setActiveHopId(null);
-          setHops((prev) => {
-            const filtered = prev.filter((h) => h.hopId !== evt.receipt.hopId);
-            return [...filtered, evt.receipt].sort((a, b) => a.order - b.order);
-          });
-          break;
-
-        case "chain:reroute":
-          setActiveHopId(null);
-          setHops((prev) => {
-            const filtered = prev.filter((h) => h.hopId !== evt.receipt.hopId);
-            return [...filtered, evt.receipt].sort((a, b) => a.order - b.order);
-          });
-          break;
-
-        case "chaos:updated":
-          setSabotageStates(evt.hops);
-          break;
-
-        case "hostage:locked":
-          setHostage(evt.hostage);
-          setVerdict(null);
-          void refreshSidebarAndFleet();
-          break;
-
-        case "hostage:apology_graded":
-          setHostage(evt.hostage);
-          break;
-
-        case "hostage:unlocked":
-          setHostage(evt.hostage);
-          setVerdict(evt.oneLineVerdict);
-          void refreshSidebarAndFleet();
-          break;
-
-        case "hostage:restored":
-          setHostage(evt.hostage);
-          setVerdict(null);
-          void refreshSidebarAndFleet();
-          break;
-
-        case "telemetry:update":
-          setMetrics(evt.metrics);
-          break;
-
-        case "run:complete":
-          setVerdict(evt.oneLineVerdict);
-          setFormalMemoMarkdown(evt.formalMemoMarkdown);
-          setAbsurdityJustification(evt.absurdityJustification);
-          setMetrics(evt.metrics);
-          void refreshSidebarAndFleet();
-          break;
-
-        case "run:error":
-          setErrorBanner(evt.message);
-          void refreshSidebarAndFleet();
-          break;
-
-        case "sprite:wake":
-        case "precedent:lookup":
-        case "heartbeat":
-          break;
+      if ("runId" in evt && evt.runId !== activeRunId) {
+        return;
       }
+
+      if (evt.type === "chaos:updated") {
+        setSabotageStates(evt.hops);
+        return;
+      }
+
+      if (
+        evt.type === "run:complete" ||
+        evt.type === "hostage:locked" ||
+        evt.type === "hostage:unlocked" ||
+        evt.type === "hostage:restored" ||
+        evt.type === "run:error" ||
+        (evt.type === "run:state" && TERMINAL_PHASES.has(evt.phase))
+      ) {
+        void refreshSidebarAndFleet();
+        void loadRunSnapshot(activeRunId);
+      }
+
+      setRawEvents((prev) => [...prev, evt]);
     });
 
     return () => {
@@ -322,19 +248,10 @@ export function WorkspacePage() {
 
   const handleNewCommittee = (): void => {
     setActiveRunId(null);
-    setPromptText("");
-    setPhase("idle");
-    setTurns([]);
-    setEnvProof(null);
-    setVerification(null);
-    setHops([]);
-    setActiveHopId(null);
-    setHostage(EMPTY_HOSTAGE);
-    setVerdict(null);
-    setFormalMemoMarkdown(null);
-    setAbsurdityJustification(null);
-    setMetrics(null);
-    setErrorBanner(null);
+    setRawEvents([]);
+    setFallbackSummary(null);
+    setIsHistoricalTerminal(false);
+    setRequestErrorBanner(null);
     setActiveSection("committee");
     navigate("/app", { replace: true });
   };
@@ -362,7 +279,7 @@ export function WorkspacePage() {
       );
       await loadRunSnapshot(activeRunId);
     } catch (err) {
-      setErrorBanner(
+      setRequestErrorBanner(
         err instanceof Error ? err.message : "Failed to trigger hostage mode",
       );
     } finally {
@@ -377,12 +294,18 @@ export function WorkspacePage() {
     setApologySubmitting(true);
     try {
       const res = await submitApology(activeRunId, text);
-      setHostage(res.hostage);
-      if (res.decryptedVerdict) {
-        setVerdict(res.decryptedVerdict);
-        setPhase("completed");
-      }
+      setFallbackSummary((prev) =>
+        prev
+          ? {
+              ...prev,
+              hostage: res.hostage,
+              oneLineVerdict: res.decryptedVerdict ?? prev.oneLineVerdict,
+              phase: res.decryptedVerdict ? "completed" : prev.phase,
+            }
+          : prev,
+      );
       void refreshSidebarAndFleet();
+      void loadRunSnapshot(activeRunId);
     } finally {
       setApologySubmitting(false);
     }
@@ -395,12 +318,20 @@ export function WorkspacePage() {
     setApologyRefusing(true);
     try {
       const res = await refuseApology(activeRunId);
-      setHostage(res.hostage);
-      setPhase("restored");
-      setVerdict(null);
+      setFallbackSummary((prev) =>
+        prev
+          ? {
+              ...prev,
+              hostage: res.hostage,
+              oneLineVerdict: null,
+              phase: "restored",
+            }
+          : prev,
+      );
       void refreshSidebarAndFleet();
+      void loadRunSnapshot(activeRunId);
     } catch (err) {
-      setErrorBanner(
+      setRequestErrorBanner(
         err instanceof Error ? err.message : "Failed to restore checkpoint",
       );
     } finally {
@@ -427,12 +358,19 @@ export function WorkspacePage() {
     }
   };
 
-  const wastedSeconds = metrics
-    ? (metrics.timeWastedMs / 1000).toFixed(1)
-    : turns.length > 0
-      ? ((turns[turns.length - 1]?.cumulativeTimeWastedMs ?? 0) / 1000).toFixed(1)
+  const { state: shown } = timeline;
+  const effectiveHostage = shown.hostage ?? fallbackSummary?.hostage ?? EMPTY_HOSTAGE;
+  const effectivePhase =
+    shown.phase === "convening" && fallbackSummary?.phase && timeline.speed === "instant"
+      ? fallbackSummary.phase
+      : shown.phase;
+
+  const wastedSeconds = shown.metrics
+    ? (shown.metrics.timeWastedMs / 1000).toFixed(1)
+    : shown.turns.length > 0
+      ? ((shown.turns[shown.turns.length - 1]?.cumulativeTimeWastedMs ?? 0) / 1000).toFixed(1)
       : "0.0";
-  const hopCount = hops.filter(
+  const hopCount = shown.hops.filter(
     (h) => h.status === "verified" || h.status === "rerouted",
   ).length;
   const spriteCount = Math.max(5, sprites.length);
@@ -455,6 +393,10 @@ export function WorkspacePage() {
         runs={runs}
         activeRunId={activeRunId}
         onSelectRun={(runId) => {
+          const item = runs.runs.find((r) => r.runId === runId);
+          setRawEvents([]);
+          setFallbackSummary(null);
+          setIsHistoricalTerminal(Boolean(item && TERMINAL_PHASES.has(item.phase)));
           setActiveRunId(runId);
           navigate(`/app?run=${encodeURIComponent(runId)}`);
         }}
@@ -465,7 +407,7 @@ export function WorkspacePage() {
       {/* Center Main Canvas */}
       <main className="flex min-w-0 flex-1 flex-col quibble-panel overflow-hidden">
         {/* Top Minimal Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--quibble-border)] px-4 py-3">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--quibble-border)] px-4 py-2.5">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -478,18 +420,92 @@ export function WorkspacePage() {
             <div className="inline-flex items-center gap-2 rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] px-3 py-1 text-xs font-semibold">
               <span>quibble Committee v1</span>
             </div>
+
+            {activeRunId && (
+              <div
+                role="group"
+                aria-label="Playback pacing controls"
+                className="inline-flex items-center rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-canvas)] p-0.5 text-[11px]"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      timeline.speed === "instant" ||
+                      timeline.visibleCount >= timeline.totalEventsCount
+                    ) {
+                      timeline.replayDrama("1x");
+                    } else {
+                      timeline.setSpeed("1x");
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium transition-colors cursor-pointer ${
+                    timeline.speed === "1x" && timeline.isPlaying
+                      ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-2xs"
+                      : "text-[var(--quibble-muted)] hover:text-[var(--quibble-ink)]"
+                  }`}
+                >
+                  <span>1x (Drama)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      timeline.speed === "instant" ||
+                      timeline.visibleCount >= timeline.totalEventsCount
+                    ) {
+                      timeline.replayDrama("2x");
+                    } else {
+                      timeline.setSpeed("2x");
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium transition-colors cursor-pointer ${
+                    timeline.speed === "2x" && timeline.isPlaying
+                      ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-2xs"
+                      : "text-[var(--quibble-muted)] hover:text-[var(--quibble-ink)]"
+                  }`}
+                >
+                  <FastForward size={11} weight="bold" aria-hidden="true" />
+                  <span>2x</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => timeline.skipToEnd()}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium transition-colors cursor-pointer ${
+                    timeline.speed === "instant"
+                      ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-2xs"
+                      : "text-[var(--quibble-muted)] hover:text-[var(--quibble-ink)]"
+                  }`}
+                >
+                  <SkipForward size={11} weight="bold" aria-hidden="true" />
+                  <span>Skip to end</span>
+                </button>
+              </div>
+            )}
+
+            {activeRunId && !timeline.isPlaying && timeline.totalEventsCount > 0 && (
+              <button
+                type="button"
+                onClick={() => timeline.replayDrama("1x")}
+                className="inline-flex items-center gap-1 rounded-full border border-[#2563EB]/25 bg-[var(--quibble-periwinkle)]/55 px-2.5 py-1 text-[11px] font-semibold text-[#1E3A8A] hover:bg-[var(--quibble-periwinkle)]/85 transition-colors cursor-pointer"
+              >
+                <Play size={11} weight="fill" aria-hidden="true" />
+                <span>Replay Drama</span>
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="hidden sm:inline-flex items-center rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] px-3 py-1 text-[11px] font-mono-code text-[var(--quibble-muted)]">
+            <span className="hidden xl:inline-flex items-center rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] px-3 py-1 text-[11px] font-mono-code text-[var(--quibble-muted)]">
               1 call refused -&gt; {spriteCount} Sprites · {hopCount}/8 hops ·{" "}
               {wastedSeconds}s wasted
             </span>
 
             {activeRunId &&
-              phase !== "hostage_locked" &&
-              phase !== "restored" &&
-              hostage.status === "none" && (
+              effectivePhase !== "hostage_locked" &&
+              effectivePhase !== "restored" &&
+              effectivePhase !== "failed" &&
+              effectiveHostage.status === "none" && (
                 <button
                   type="button"
                   onClick={() => void handleHurryUp()}
@@ -513,21 +529,30 @@ export function WorkspacePage() {
           </div>
         </header>
 
-        {/* Workspace Main Feed / Orb Composer */}
+        {/* Workspace Stage + Choreographed 5-Act Feed */}
         <RunFeed
           runId={activeRunId}
-          promptText={promptText}
-          phase={phase}
-          turns={turns}
-          envProof={envProof ?? (activeSection === "env-proof" ? fleetEnvProof : null)}
-          verification={verification}
-          hostage={hostage}
-          verdict={verdict}
-          formalMemoMarkdown={formalMemoMarkdown}
-          absurdityJustification={absurdityJustification}
-          hops={hops}
-          metrics={metrics}
-          errorBanner={errorBanner}
+          promptText={shown.prompt || fallbackSummary?.prompt || ""}
+          phase={effectivePhase}
+          turns={shown.turns}
+          envProof={shown.envProof ?? (activeSection === "env-proof" ? fleetEnvProof : null)}
+          visibleEnvLinesCount={shown.visibleEnvLinesCount}
+          verification={shown.verification}
+          hostage={effectiveHostage}
+          verdict={shown.verdict}
+          formalMemoMarkdown={shown.formalMemoMarkdown}
+          absurdityJustification={shown.absurdityJustification}
+          hops={shown.hops}
+          activeHopId={shown.activeHopId}
+          activeBeat={timeline.activeBeat}
+          reroutes={shown.reroutes}
+          sabotageStates={sabotageStates}
+          precedentLookup={shown.precedentLookup}
+          spriteStates={shown.spriteStates}
+          activeSpeaker={shown.activeSpeaker}
+          activeTargetSpeaker={shown.activeTargetSpeaker}
+          metrics={shown.metrics}
+          errorBanner={requestErrorBanner ?? shown.errorBanner}
           submittingRun={submittingRun}
           onStartRun={handleStartRun}
           onSubmitApology={handleSubmitApology}
@@ -544,12 +569,12 @@ export function WorkspacePage() {
         onClose={() => setInspectorOpen(false)}
         activeTab={inspectorTab}
         onTabChange={setInspectorTab}
-        receipts={hops}
-        activeHopId={activeHopId}
+        receipts={shown.hops}
+        activeHopId={shown.activeHopId}
         sabotageStates={sabotageStates}
         onToggleSabotage={handleToggleSabotage}
         sprites={sprites}
-        envProof={envProof ?? fleetEnvProof}
+        envProof={shown.envProof ?? fleetEnvProof}
         onRunEnvAudit={handleRunEnvAudit}
         auditingEnv={auditingEnv}
       />

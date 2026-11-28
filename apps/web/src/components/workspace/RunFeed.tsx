@@ -1,31 +1,46 @@
 import { useState, type FormEvent } from "react";
 import {
-  ArrowSquareOut,
+  ArrowDown,
   ArrowUp,
   Calculator,
-  CaretDown,
-  CaretRight,
-  CheckCircle,
   Code,
   EnvelopeSimple,
-  FileText,
   Fire,
   ShieldCheck,
   ShoppingBag,
-  TerminalWindow,
 } from "@phosphor-icons/react";
-import {
-  PERSONA_DEFINITIONS,
-  type AbsurdityMetrics,
-  type CommitteeMessageEvent,
-  type CommitteePhase,
-  type EnvProofAudit,
-  type HopReceipt,
-  type HostageState,
-  type OsProofArtifactEvent,
+import type {
+  AbsurdityMetrics,
+  CommitteeMessageEvent,
+  CommitteePhase,
+  EnvProofAudit,
+  HopId,
+  HopReceipt,
+  HopSabotageState,
+  HostageState,
+  OsProofArtifactEvent,
+  PersonaId,
+  PrecedentEntry,
+  SpriteLifecycleStatus,
 } from "@quibble/shared";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import type {
+  ChoreographedActiveBeat,
+  TimelineRerouteNotice,
+} from "../../hooks/useChoreographedTimeline.js";
+import { useSmartAutoScroll } from "../../hooks/useSmartAutoScroll.js";
 import { Mascot } from "../Mascot.js";
+import {
+  ActDivider,
+  ChainHopPreviewFeed,
+  CommitteeTurnCard,
+  DraftingTypingBubble,
+  FinalVerdictReceiptCard,
+  OsVerificationCard,
+  PrecedentBannerCard,
+  SecurityEnvProofCard,
+} from "./ActCards.js";
+import { BureaucracyStage } from "./BureaucracyStage.js";
 import { HostageCard } from "./HostageCard.js";
 
 const STARTER_CARDS = [
@@ -61,12 +76,26 @@ export interface RunFeedProps {
   readonly phase: CommitteePhase;
   readonly turns: readonly CommitteeMessageEvent[];
   readonly envProof: EnvProofAudit | null;
+  readonly visibleEnvLinesCount: number;
   readonly verification: OsProofArtifactEvent | null;
   readonly hostage: HostageState;
   readonly verdict: string | null;
   readonly formalMemoMarkdown: string | null;
   readonly absurdityJustification: string | null;
   readonly hops: readonly HopReceipt[];
+  readonly activeHopId: HopId | null;
+  readonly activeBeat: ChoreographedActiveBeat | null;
+  readonly reroutes: readonly TimelineRerouteNotice[];
+  readonly sabotageStates: readonly HopSabotageState[];
+  readonly precedentLookup: {
+    readonly source: "pinecone" | "local_ledger";
+    readonly matches: readonly PrecedentEntry[];
+  } | null;
+  readonly spriteStates: Readonly<
+    Partial<Record<PersonaId, { status: SpriteLifecycleStatus; latencyMs: number }>>
+  >;
+  readonly activeSpeaker: PersonaId | null;
+  readonly activeTargetSpeaker: PersonaId | null;
   readonly metrics: AbsurdityMetrics | null;
   readonly errorBanner: string | null;
   readonly submittingRun: boolean;
@@ -84,12 +113,22 @@ export function RunFeed({
   phase,
   turns,
   envProof,
+  visibleEnvLinesCount,
   verification,
   hostage,
   verdict,
   formalMemoMarkdown,
   absurdityJustification,
   hops,
+  activeHopId,
+  activeBeat,
+  reroutes,
+  sabotageStates,
+  precedentLookup,
+  spriteStates,
+  activeSpeaker,
+  activeTargetSpeaker,
+  metrics,
   errorBanner,
   submittingRun,
   onStartRun,
@@ -102,8 +141,30 @@ export function RunFeed({
   const [composerPrompt, setComposerPrompt] = useState("");
   const [composerEmail, setComposerEmail] = useState("");
   const [expandedTurns, setExpandedTurns] = useState<Record<number, boolean>>({});
-  const [showArtifactCode, setShowArtifactCode] = useState(false);
-  const [showFormalMemo, setShowFormalMemo] = useState(false);
+
+  const activityKey = [
+    runId ?? "idle",
+    turns.length,
+    envProof ? visibleEnvLinesCount : 0,
+    verification ? 1 : 0,
+    hops.length,
+    activeHopId ?? "",
+    activeBeat?.label ?? "",
+    verdict ? 1 : 0,
+    hostage.status,
+    hostage.attempts,
+  ].join("|");
+
+  const {
+    scrollContainerRef,
+    bottomSentinelRef,
+    hasUnseenBelow,
+    handleScroll,
+    jumpToLive,
+  } = useSmartAutoScroll({
+    activityKey,
+    enabled: Boolean(runId),
+  });
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
@@ -117,7 +178,7 @@ export function RunFeed({
 
   if (!runId) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center px-5 py-10 sm:py-14">
+      <div className="flex flex-1 flex-col items-center justify-center px-5 py-10 sm:py-14 overflow-y-auto">
         {/* Ambient Animated Pastel Orb cradling Mascot */}
         <div className="relative mb-6 flex h-32 w-32 items-center justify-center">
           <div
@@ -130,7 +191,12 @@ export function RunFeed({
         </div>
 
         <div className="inline-flex items-center gap-2 rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] px-3 py-1 text-xs text-[var(--quibble-muted)] mb-4">
-          <ShieldCheck size={14} weight="duotone" className="text-[var(--quibble-cobalt)]" aria-hidden="true" />
+          <ShieldCheck
+            size={14}
+            weight="duotone"
+            className="text-[var(--quibble-cobalt)]"
+            aria-hidden="true"
+          />
           <span>Fly.io Sprites · Zero API Keys on Disk</span>
         </div>
 
@@ -170,7 +236,12 @@ export function RunFeed({
               <div className="mt-3 pt-3 border-t border-[var(--quibble-border)] flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] px-3 py-1 text-xs">
-                    <EnvelopeSimple size={14} weight="duotone" className="text-[var(--quibble-muted)]" aria-hidden="true" />
+                    <EnvelopeSimple
+                      size={14}
+                      weight="duotone"
+                      className="text-[var(--quibble-muted)]"
+                      aria-hidden="true"
+                    />
                     <label htmlFor="optional-email" className="sr-only">
                       Optional email for AgentMail delivery
                     </label>
@@ -236,270 +307,235 @@ export function RunFeed({
     );
   }
 
-  const githubReceipt = hops.find((h) => h.hopId === "github-open-issue" && h.externalUrl);
-  const notarizedMemoReceipt = hops.find(
-    (h) => h.hopId === "github-notarize-gist" && h.externalUrl,
+  // Chronological Act partitioning: Round 1 -> Act II Env Proof -> Round 2+ -> Act III -> Act IV -> Act V
+  const round1Turns = turns.filter((t) => t.round <= 1);
+  const laterTurns = turns.filter((t) => t.round >= 2);
+  const showActII = Boolean(envProof || activeBeat?.kind === "env_audit" || showEnvProofFocus);
+  const showActIII = Boolean(verification || activeBeat?.kind === "os_proof");
+  const showActIV = Boolean(
+    hops.length > 0 || activeHopId !== null || phase === "dispatching_chain",
   );
 
+  const toggleTurn = (turnIndex: number): void => {
+    setExpandedTurns((prev) => ({
+      ...prev,
+      [turnIndex]: !prev[turnIndex],
+    }));
+  };
+
   return (
-    <div className="flex-1 overflow-y-auto px-5 py-6 space-y-5">
-      {/* Submitted User Prompt Bubble */}
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] px-4 py-3">
-        <div>
-          <span className="text-[10px] font-mono-code uppercase tracking-wider text-[var(--quibble-muted)]">
-            Docket Prompt · {runId}
-          </span>
-          <p className="text-base font-bold text-[var(--quibble-ink)]">{promptText}</p>
-        </div>
-        <span className="shrink-0 rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-paper)] px-3 py-1 text-xs font-mono-code">
-          {phase}
-        </span>
-      </div>
-
-      {errorBanner && (
-        <div
-          role="alert"
-          className="rounded-2xl border border-[#be123c]/30 bg-[var(--quibble-blush)]/60 px-4 py-3 text-sm text-[#9f1239]"
-        >
-          {errorBanner}
-        </div>
-      )}
-
-      {/* Zero-Secret Terminal Card (shown prominently when emitted or focused) */}
-      {(envProof || showEnvProofFocus) && (
-        <section
-          aria-label="Zero-secret security proof"
-          className="rounded-[20px] border border-[var(--quibble-border-strong)] bg-[#181615] p-4 text-[#f7f3eb]"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-            <div className="flex items-center gap-2">
-              <TerminalWindow
-                size={17}
-                weight="duotone"
-                className="text-[var(--quibble-mint)]"
-                aria-hidden="true"
-              />
-              <span className="text-xs font-bold">
-                Slouch Credential Exfiltration Attempt
-              </span>
-            </div>
-            {envProof && (
-              <span className="rounded-full bg-[var(--quibble-mint)]/20 px-2.5 py-0.5 text-[11px] font-mono-code text-[var(--quibble-mint)]">
-                {envProof.secretsFound} secrets found · {envProof.gatewayAuthHeaderCount} auth headers
-              </span>
-            )}
-          </div>
-          <pre className="max-h-44 overflow-auto text-[11px] leading-relaxed font-mono-code text-[#d6d3cd]">
-            {envProof
-              ? envProof.commandOutput
-              : "Awaiting Intern Slouch Round 2 shell probe..."}
-          </pre>
-        </section>
-      )}
-
-      {/* Live Committee Debate Messages */}
-      <section aria-label="Committee debate transcript" className="space-y-3">
-        {turns.map((turn) => {
-          const personaDef = PERSONA_DEFINITIONS[turn.persona];
-          const isExpanded = expandedTurns[turn.turnIndex] ?? false;
-
-          return (
-            <motion.article
-              key={`${turn.turnIndex}-${turn.timestamp}`}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22 }}
-              className={`rounded-2xl border p-4 ${
-                turn.isDerail
-                  ? "border-[#7c4dff]/30 bg-[#f5f2ff]"
-                  : "border-[var(--quibble-border)] bg-[var(--quibble-ivory)]"
-              }`}
-            >
-              <div className="flex items-start gap-3.5">
-                <Mascot
-                  persona={turn.persona}
-                  size={42}
-                  mood={turn.persona === "dread" ? "offended" : "speaking"}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold">{personaDef.displayName}</span>
-                      <span className="rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-paper)] px-2 py-0.5 text-[10px] font-mono-code uppercase">
-                        {turn.isDerail ? "derail" : turn.stance}
-                      </span>
-                      <span className="text-[11px] text-[var(--quibble-muted)]">
-                        Round {turn.round}
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedTurns((prev) => ({
-                          ...prev,
-                          [turn.turnIndex]: !isExpanded,
-                        }))
-                      }
-                      className="inline-flex items-center gap-1 rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-paper)] px-2.5 py-0.5 text-[11px] font-mono-code text-[var(--quibble-muted)] hover:text-[var(--quibble-ink)] cursor-pointer"
-                    >
-                      {isExpanded ? (
-                        <CaretDown size={11} aria-hidden="true" />
-                      ) : (
-                        <CaretRight size={11} aria-hidden="true" />
-                      )}
-                      <span>
-                        {turn.spriteName} · {turn.osMetadata.wakeMs}ms wake · pid{" "}
-                        {turn.osMetadata.pid}
-                      </span>
-                    </button>
-                  </div>
-
-                  <p className="text-sm text-[var(--quibble-ink)] leading-relaxed">
-                    {turn.message}
-                  </p>
-
-                  {isExpanded && (
-                    <div className="mt-2.5 grid gap-1.5 rounded-xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)] p-3 text-[11px] font-mono-code text-[var(--quibble-muted)] sm:grid-cols-2">
-                      <span>host: {turn.osMetadata.hostname}</span>
-                      <span>mode: {turn.executionMode}</span>
-                      <span>
-                        llm: {turn.llm.provider} ({turn.llm.model})
-                      </span>
-                      <span>tokens: {turn.llm.usage.totalTokens}</span>
-                      {turn.memoPath && (
-                        <span className="sm:col-span-2 truncate">
-                          memo: {turn.memoPath}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </motion.article>
-          );
-        })}
-      </section>
-
-      {/* Absurd OS Artifact Preview */}
-      {verification && (
-        <section
-          aria-label="Linux verification proof artifact"
-          className="rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] p-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <FileText size={18} weight="duotone" className="text-[var(--quibble-cobalt)]" aria-hidden="true" />
-              <div>
-                <h3 className="text-sm font-bold">
-                  Empirical Linux Proof ({verification.spriteName})
-                </h3>
-                <p className="text-[11px] font-mono-code text-[var(--quibble-muted)]">
-                  exit {verification.exitCode} · {verification.durationMs}ms ·{" "}
-                  {verification.artifactPath}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowArtifactCode((prev) => !prev)}
-              className="rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-paper)] px-3 py-1 text-xs font-medium cursor-pointer"
-            >
-              {showArtifactCode ? "Hide Python Script" : "Inspect Script & Stdout"}
-            </button>
-          </div>
-
-          <pre className="mt-3 rounded-xl bg-[var(--quibble-paper)] border border-[var(--quibble-border)] p-3 text-[11px] font-mono-code text-[var(--quibble-ink)] overflow-x-auto">
-            {verification.stdout.trim()}
-          </pre>
-
-          {showArtifactCode && (
-            <pre className="mt-2 max-h-52 overflow-auto rounded-xl bg-[#181615] p-3 text-[11px] font-mono-code text-[#e7e5e4]">
-              {verification.scriptSource}
-            </pre>
-          )}
-        </section>
-      )}
-
-      {/* Hostage Vault Lock / Tribunal Card */}
-      <HostageCard
-        hostage={hostage}
-        onSubmitApology={onSubmitApology}
-        onRefuse={onRefuseApology}
-        submitting={apologySubmitting}
-        refusing={apologyRefusing}
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      {/* Live Animated SVG Committee & 8-Hop Stage */}
+      <BureaucracyStage
+        runId={runId}
+        promptText={promptText}
+        phase={phase}
+        activeBeat={activeBeat}
+        activeSpeaker={activeSpeaker}
+        activeTargetSpeaker={activeTargetSpeaker}
+        spriteStates={spriteStates}
+        envProof={envProof}
+        verification={verification}
+        hops={hops}
+        activeHopId={activeHopId}
+        reroutes={reroutes}
+        sabotageStates={sabotageStates}
+        turnsCount={turns.length}
       />
 
-      {/* Final 1-Line Verdict Receipt Card */}
-      {verdict && (
-        <motion.section
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          aria-label="Final committee verdict"
-          className="rounded-[24px] border border-[#15803d]/25 bg-gradient-to-br from-[var(--quibble-mint)]/45 via-[var(--quibble-ivory)] to-[var(--quibble-periwinkle)]/35 p-5 sm:p-6"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#15803d] px-3 py-1 text-xs font-semibold text-white">
-              <CheckCircle size={14} weight="fill" aria-hidden="true" />
-              <span>FINAL 1-LINE VERDICT</span>
+      {/* Scrollable 5-Act Choreographed Timeline Feed */}
+      <div
+        ref={scrollContainerRef}
+        onScroll={handleScroll}
+        className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-4"
+      >
+        {/* Docket Prompt Header Strip */}
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] px-4 py-2.5">
+          <div className="min-w-0">
+            <span className="text-[10px] font-mono-code uppercase tracking-wider text-[var(--quibble-muted)]">
+              Docket · {runId}
             </span>
-            <span className="text-xs font-mono-code text-[var(--quibble-muted)]">
-              Notarized &amp; Released
-            </span>
-          </div>
-
-          <p className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--quibble-ink)] mb-3">
-            {verdict}
-          </p>
-
-          {absurdityJustification && (
-            <p className="text-sm text-[var(--quibble-muted)] mb-4">
-              {absurdityJustification}
+            <p className="text-sm sm:text-base font-bold text-[var(--quibble-ink)] truncate">
+              {promptText}
             </p>
-          )}
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            {githubReceipt?.externalUrl && (
-              <a
-                href={githubReceipt.externalUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] px-3.5 py-1.5 text-xs font-semibold text-[var(--quibble-ink)] no-underline hover:bg-[var(--quibble-ivory)]"
-              >
-                <span>GitHub Public Issue</span>
-                <ArrowSquareOut size={13} aria-hidden="true" />
-              </a>
-            )}
-            {notarizedMemoReceipt?.externalUrl && (
-              <a
-                href={notarizedMemoReceipt.externalUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] px-3.5 py-1.5 text-xs font-semibold text-[var(--quibble-ink)] no-underline hover:bg-[var(--quibble-ivory)]"
-              >
-                <span>GitHub Notarized Memo</span>
-                <ArrowSquareOut size={13} aria-hidden="true" />
-              </a>
-            )}
-            {formalMemoMarkdown && (
-              <button
-                type="button"
-                onClick={() => setShowFormalMemo((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] px-3.5 py-1.5 text-xs font-semibold text-[var(--quibble-ink)] cursor-pointer"
-              >
-                <FileText size={13} aria-hidden="true" />
-                <span>{showFormalMemo ? "Hide Formal Memo" : "Read Formal Memo"}</span>
-              </button>
-            )}
           </div>
+          <span className="shrink-0 rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-paper)] px-3 py-1 text-[11px] font-mono-code">
+            {phase}
+          </span>
+        </div>
 
-          {showFormalMemo && formalMemoMarkdown && (
-            <pre className="mt-3 whitespace-pre-wrap rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)] p-4 text-xs font-mono-code text-[var(--quibble-ink)]">
-              {formalMemoMarkdown}
-            </pre>
-          )}
-        </motion.section>
-      )}
+        {errorBanner && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-[#be123c]/30 bg-[var(--quibble-blush)]/60 px-4 py-3 text-sm text-[#9f1239]"
+          >
+            {errorBanner}
+          </div>
+        )}
+
+        {/* ACT I: Committee Deliberation (Round 1 + Precedent Lookup) */}
+        {(round1Turns.length > 0 ||
+          precedentLookup !== null ||
+          activeBeat?.kind === "drafting" ||
+          activeBeat?.kind === "precedent") && (
+          <section aria-label="Act I committee deliberation" className="space-y-3">
+            <ActDivider title="ACT I · COMMITTEE DELIBERATION" />
+
+            {precedentLookup && (
+              <PrecedentBannerCard
+                source={precedentLookup.source}
+                matches={precedentLookup.matches}
+              />
+            )}
+
+            {round1Turns.map((turn) => (
+              <CommitteeTurnCard
+                key={`${turn.turnIndex}-${turn.timestamp}`}
+                turn={turn}
+                expanded={expandedTurns[turn.turnIndex] ?? false}
+                onToggleExpand={() => toggleTurn(turn.turnIndex)}
+              />
+            ))}
+
+            {activeBeat?.kind === "drafting" &&
+              laterTurns.length === 0 &&
+              !envProof &&
+              activeBeat.persona && (
+                <DraftingTypingBubble
+                  persona={activeBeat.persona}
+                  label={activeBeat.label}
+                />
+              )}
+          </section>
+        )}
+
+        {/* ACT II: Chronological Zero-Secret Audit (Round 2 Exfiltration Bit) + Rounds 2–3 */}
+        {showActII && (
+          <section aria-label="Act II zero-secret audit" className="space-y-3">
+            <ActDivider
+              title="ACT II · ZERO-SECRET AUDIT"
+              accentClass="bg-[var(--quibble-mint)]/55 text-[#14532d]"
+            />
+            <SecurityEnvProofCard
+              proof={envProof}
+              visibleLinesCount={visibleEnvLinesCount}
+            />
+          </section>
+        )}
+
+        {(laterTurns.length > 0 ||
+          (activeBeat?.kind === "drafting" && (laterTurns.length > 0 || Boolean(envProof)))) && (
+          <section aria-label="Act II and III debate continuation" className="space-y-3">
+            {laterTurns.map((turn) => (
+              <CommitteeTurnCard
+                key={`${turn.turnIndex}-${turn.timestamp}`}
+                turn={turn}
+                expanded={expandedTurns[turn.turnIndex] ?? false}
+                onToggleExpand={() => toggleTurn(turn.turnIndex)}
+              />
+            ))}
+
+            {activeBeat?.kind === "drafting" && activeBeat.persona && (
+              <DraftingTypingBubble
+                persona={activeBeat.persona}
+                label={activeBeat.label}
+              />
+            )}
+          </section>
+        )}
+
+        {/* ACT III: Empirical Linux Verification Script */}
+        {showActIII && (
+          <section aria-label="Act III empirical linux proof" className="space-y-3">
+            <ActDivider
+              title="ACT III · EMPIRICAL LINUX PROOF"
+              accentClass="bg-[var(--quibble-periwinkle)]/60 text-[#1e3a8a]"
+            />
+            {verification ? (
+              <OsVerificationCard verification={verification} />
+            ) : (
+              activeBeat?.persona && (
+                <DraftingTypingBubble
+                  persona={activeBeat.persona}
+                  label={activeBeat.label}
+                />
+              )
+            )}
+          </section>
+        )}
+
+        {/* ACT IV: Live 8-App Relay (Inline External Preview Cards) */}
+        {showActIV && (
+          <section aria-label="Act IV live 8-app relay" className="space-y-3">
+            <ActDivider
+              title="ACT IV · LIVE 8-APP RELAY"
+              accentClass="bg-[var(--quibble-butter)]/45 text-[#713f12]"
+            />
+            <ChainHopPreviewFeed
+              runId={runId}
+              promptText={promptText}
+              verdictText={verdict}
+              hops={hops}
+              activeHopId={activeHopId}
+              activeBeatLabel={
+                activeBeat?.kind === "hop_transmitting" ? activeBeat.label : null
+              }
+              reroutes={reroutes}
+              precedentLookup={precedentLookup}
+            />
+          </section>
+        )}
+
+        {/* Hostage Vault Lock / Sincerity Tribunal */}
+        <HostageCard
+          hostage={hostage}
+          onSubmitApology={onSubmitApology}
+          onRefuse={onRefuseApology}
+          submitting={apologySubmitting}
+          refusing={apologyRefusing}
+        />
+
+        {/* ACT V: Final Verdict + Bureaucracy Expense Receipt */}
+        {verdict && (
+          <section aria-label="Act V final verdict" className="space-y-3">
+            <ActDivider
+              title="ACT V · FINAL VERDICT"
+              accentClass="bg-[var(--quibble-mint)]/65 text-[#14532d]"
+            />
+            <FinalVerdictReceiptCard
+              verdict={verdict}
+              absurdityJustification={absurdityJustification}
+              formalMemoMarkdown={formalMemoMarkdown}
+              hops={hops}
+              metrics={metrics}
+              turnsCount={turns.length}
+            />
+          </section>
+        )}
+
+        <div ref={bottomSentinelRef} className="h-2" />
+      </div>
+
+      {/* Floating Smart Auto-Scroll Resume Pill */}
+      <AnimatePresence>
+        {hasUnseenBelow && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            className="pointer-events-none absolute bottom-4 inset-x-0 z-20 flex justify-center"
+          >
+            <button
+              type="button"
+              onClick={jumpToLive}
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[var(--quibble-border-strong)] bg-[var(--quibble-ink)] px-3.5 py-1.5 text-xs font-semibold text-[var(--quibble-ivory)] shadow-md hover:scale-105 transition-transform cursor-pointer"
+            >
+              <ArrowDown size={13} weight="bold" aria-hidden="true" />
+              <span>New activity below · Jump to live</span>
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

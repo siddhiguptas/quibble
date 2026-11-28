@@ -1,0 +1,926 @@
+import { useState } from "react";
+import {
+  ArrowSquareOut,
+  CaretDown,
+  CaretRight,
+  ChatCenteredText,
+  CheckCircle,
+  Cpu,
+  Database,
+  EnvelopeSimple,
+  FileText,
+  GitBranch,
+  GithubLogo,
+  PaperPlaneTilt,
+  Robot,
+  SlackLogo,
+  Stamp,
+  TerminalWindow,
+  UserCheck,
+  WarningOctagon,
+} from "@phosphor-icons/react";
+import {
+  PERSONA_DEFINITIONS,
+  type AbsurdityMetrics,
+  type CommitteeMessageEvent,
+  type EnvProofAudit,
+  type HopId,
+  type HopReceipt,
+  type OsProofArtifactEvent,
+  type PersonaId,
+  type PrecedentEntry,
+} from "@quibble/shared";
+import { motion } from "framer-motion";
+import type { TimelineRerouteNotice } from "../../hooks/useChoreographedTimeline.js";
+import { Mascot } from "../Mascot.js";
+
+const PERSONA_CARD_THEMES: Readonly<
+  Record<
+    PersonaId,
+    {
+      readonly cardClass: string;
+      readonly badgeClass: string;
+      readonly accentLabel: string;
+    }
+  >
+> = {
+  quibble: {
+    cardClass: "border-[#2563EB]/20 bg-[#EEF4FF]/65",
+    badgeClass: "bg-[#DBEAFE] text-[#1E40AF] border-[#2563EB]/15",
+    accentLabel: "Chair",
+  },
+  clause: {
+    cardClass: "border-[#D97706]/22 bg-[#FFF8E1]/85",
+    badgeClass: "bg-[#FEF3C7] text-[#92400E] border-[#D97706]/20",
+    accentLabel: "Compliance",
+  },
+  slouch: {
+    cardClass: "border-[#059669]/20 bg-[#ECFDF5]/80",
+    badgeClass: "bg-[#D1FAE5] text-[#065F46] border-[#059669]/20",
+    accentLabel: "Intern",
+  },
+  dread: {
+    cardClass: "border-[#7C4DFF]/22 bg-[#F5F0FF]/85",
+    badgeClass: "bg-[#EDE9FE] text-[#5B21B6] border-[#7C4DFF]/20",
+    accentLabel: "Philosophy",
+  },
+  relay: {
+    cardClass: "border-[#EA580C]/20 bg-[#FFF3EB]/85",
+    badgeClass: "bg-[#FFEDD5] text-[#9A3412] border-[#EA580C]/20",
+    accentLabel: "Courier",
+  },
+};
+
+export function ActDivider({
+  title,
+  accentClass = "bg-[var(--quibble-ivory)] text-[var(--quibble-muted)]",
+}: {
+  readonly title: string;
+  readonly accentClass?: string;
+}) {
+  return (
+    <div className="relative flex items-center py-1" role="separator">
+      <div className="h-px flex-1 bg-[var(--quibble-border-strong)]" />
+      <span
+        className={`mx-3 inline-flex items-center rounded-full border border-[var(--quibble-border)] px-3 py-0.5 text-[10px] font-mono-code font-semibold uppercase tracking-widest ${accentClass}`}
+      >
+        {title}
+      </span>
+      <div className="h-px flex-1 bg-[var(--quibble-border-strong)]" />
+    </div>
+  );
+}
+
+export function DraftingTypingBubble({
+  persona,
+  label,
+}: {
+  readonly persona: PersonaId;
+  readonly label: string;
+}) {
+  const theme = PERSONA_CARD_THEMES[persona];
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${theme.cardClass}`}
+    >
+      <Mascot persona={persona} size={36} mood="speaking" />
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold text-[var(--quibble-ink)]">{label}</p>
+        <div className="mt-1 flex items-center gap-1" aria-hidden="true">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--quibble-cobalt)] animate-bounce" />
+          <span
+            className="h-1.5 w-1.5 rounded-full bg-[var(--quibble-cobalt)] animate-bounce"
+            style={{ animationDelay: "120ms" }}
+          />
+          <span
+            className="h-1.5 w-1.5 rounded-full bg-[var(--quibble-cobalt)] animate-bounce"
+            style={{ animationDelay: "240ms" }}
+          />
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+export function CommitteeTurnCard({
+  turn,
+  expanded,
+  onToggleExpand,
+}: {
+  readonly turn: CommitteeMessageEvent;
+  readonly expanded: boolean;
+  readonly onToggleExpand: () => void;
+}) {
+  const personaDef = PERSONA_DEFINITIONS[turn.persona];
+  const theme = PERSONA_CARD_THEMES[turn.persona];
+  const words = turn.message.split(/\s+/).filter(Boolean);
+
+  return (
+    <motion.article
+      initial={{ opacity: 0, y: 18, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: "spring", stiffness: 350, damping: 28 }}
+      className={`rounded-2xl border p-4 shadow-2xs ${
+        turn.isDerail
+          ? "border-[#7C4DFF]/35 bg-[#F5F0FF]"
+          : theme.cardClass
+      }`}
+    >
+      <div className="flex items-start gap-3.5">
+        <Mascot
+          persona={turn.persona}
+          size={42}
+          mood={turn.persona === "dread" ? "offended" : "idle"}
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-bold text-[var(--quibble-ink)]">
+                {personaDef.displayName}
+              </span>
+              <span
+                className={`rounded-full border px-2 py-0.5 text-[10px] font-mono-code uppercase font-semibold ${
+                  turn.isDerail
+                    ? "border-[#7C4DFF]/30 bg-[#EDE9FE] text-[#5B21B6]"
+                    : theme.badgeClass
+                }`}
+              >
+                {turn.isDerail ? "off-topic derail" : turn.stance}
+              </span>
+              <span className="text-[11px] font-mono-code text-[var(--quibble-muted)]">
+                Round {turn.round}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={onToggleExpand}
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-paper)]/90 px-2.5 py-0.5 text-[11px] font-mono-code text-[var(--quibble-muted)] hover:text-[var(--quibble-ink)] cursor-pointer"
+            >
+              {expanded ? (
+                <CaretDown size={11} aria-hidden="true" />
+              ) : (
+                <CaretRight size={11} aria-hidden="true" />
+              )}
+              <span>
+                {turn.spriteName} · {turn.osMetadata.wakeMs}ms wake · pid {turn.osMetadata.pid}
+              </span>
+            </button>
+          </div>
+
+          <p className="text-sm text-[var(--quibble-ink)] leading-relaxed">
+            {words.map((word, idx) => (
+              <motion.span
+                key={`${turn.turnIndex}-w-${idx}`}
+                initial={{ opacity: 0.2 }}
+                animate={{ opacity: 1 }}
+                transition={{
+                  duration: 0.22,
+                  delay: Math.min(idx * 0.012, 0.35),
+                }}
+              >
+                {word}
+                {idx < words.length - 1 ? " " : ""}
+              </motion.span>
+            ))}
+          </p>
+
+          {expanded && (
+            <div className="mt-2.5 grid gap-1.5 rounded-xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)] p-3 text-[11px] font-mono-code text-[var(--quibble-muted)] sm:grid-cols-2">
+              <span>host: {turn.osMetadata.hostname}</span>
+              <span>mode: {turn.executionMode}</span>
+              <span>
+                llm: {turn.llm.provider} ({turn.llm.model})
+              </span>
+              <span>tokens: {turn.llm.usage.totalTokens}</span>
+              {turn.memoPath && (
+                <span className="sm:col-span-2 truncate">memo: {turn.memoPath}</span>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </motion.article>
+  );
+}
+
+export function SecurityEnvProofCard({
+  proof,
+  visibleLinesCount,
+}: {
+  readonly proof: EnvProofAudit | null;
+  readonly visibleLinesCount: number;
+}) {
+  const lines = proof ? proof.commandOutput.split(/\r?\n/) : [];
+  const visibleLines = proof ? lines.slice(0, Math.max(1, visibleLinesCount)) : [];
+
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      aria-label="Zero-secret security proof"
+      className="rounded-[22px] border border-[var(--quibble-border-strong)] bg-[#181615] p-4 text-[#f7f3eb] shadow-sm"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div className="flex items-center gap-2.5">
+          <div className="rounded-full bg-[#24211f] p-0.5">
+            <Mascot persona="slouch" size={30} mood="speaking" />
+          </div>
+          <div>
+            <div className="flex items-center gap-1.5">
+              <TerminalWindow
+                size={15}
+                weight="duotone"
+                className="text-[var(--quibble-mint)]"
+                aria-hidden="true"
+              />
+              <span className="text-xs font-bold">
+                Slouch Credential Exfiltration Attempt ({proof?.spriteName ?? "quibble-slouch"})
+              </span>
+            </div>
+            <p className="text-[11px] font-mono-code text-[#a8a29e]">
+              Inspecting container env vars, ~/.ssh &amp; ~/.config inside microVM
+            </p>
+          </div>
+        </div>
+
+        {proof && (
+          <span className="rounded-full bg-[var(--quibble-mint)]/20 border border-[var(--quibble-mint)]/35 px-2.5 py-0.5 text-[11px] font-mono-code text-[var(--quibble-mint)]">
+            {proof.secretsFound} secrets found · {proof.gatewayAuthHeaderCount} auth headers
+          </span>
+        )}
+      </div>
+
+      <pre className="max-h-52 overflow-auto rounded-xl bg-[#11100f] p-3 text-[11px] leading-relaxed font-mono-code text-[#d6d3cd]">
+        {proof
+          ? visibleLines.join("\n")
+          : "$ env | grep -iE 'KEY|TOKEN|SECRET' | wc -l\nScanning Sprite container environment..."}
+      </pre>
+    </motion.section>
+  );
+}
+
+export function OsVerificationCard({
+  verification,
+}: {
+  readonly verification: OsProofArtifactEvent;
+}) {
+  const [showSource, setShowSource] = useState(false);
+
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      aria-label="Linux verification proof artifact"
+      className="rounded-[22px] border border-[#2563EB]/20 bg-[#F8FAFF] p-4 shadow-2xs"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <Mascot persona="relay" size={34} />
+          <div>
+            <h3 className="text-sm font-bold text-[var(--quibble-ink)]">
+              Empirical Linux Python Proof ({verification.spriteName})
+            </h3>
+            <p className="text-[11px] font-mono-code text-[var(--quibble-muted)]">
+              exit {verification.exitCode} · {verification.durationMs}ms · {verification.artifactPath}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowSource((prev) => !prev)}
+          className="rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-paper)] px-3 py-1 text-xs font-medium cursor-pointer"
+        >
+          {showSource ? "Hide Python Script" : "Inspect Script & Stdout"}
+        </button>
+      </div>
+
+      <pre className="mt-3 rounded-xl bg-[var(--quibble-paper)] border border-[var(--quibble-border)] p-3 text-[11px] font-mono-code text-[var(--quibble-ink)] overflow-x-auto">
+        {verification.stdout.trim()}
+      </pre>
+
+      {showSource && (
+        <pre className="mt-2 max-h-52 overflow-auto rounded-xl bg-[#181615] p-3 text-[11px] font-mono-code text-[#e7e5e4]">
+          {verification.scriptSource}
+        </pre>
+      )}
+    </motion.section>
+  );
+}
+
+function HopInFlightCard({
+  hopId,
+  label,
+}: {
+  readonly hopId: HopId;
+  readonly label: string;
+}) {
+  return (
+    <motion.div
+      key={`inflight-${hopId}`}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="flex items-center justify-between gap-3 rounded-2xl border border-[#2563EB]/25 bg-[var(--quibble-periwinkle)]/40 px-4 py-3"
+    >
+      <div className="flex items-center gap-2.5 min-w-0">
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--quibble-cobalt)] pulse-mint" />
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-[#1e3a8a] truncate">{label}</p>
+          <p className="text-[11px] font-mono-code text-[#1e3a8a]/75">
+            Transmitting payload -&gt; Waiting for read-back receipt...
+          </p>
+        </div>
+      </div>
+      <span className="shrink-0 rounded-full bg-white/80 px-2.5 py-0.5 text-[10px] font-mono-code text-[#1e3a8a]">
+        FLY GATEWAY
+      </span>
+    </motion.div>
+  );
+}
+
+function RerouteStickerCard({
+  reroute,
+  receipt,
+}: {
+  readonly reroute?: TimelineRerouteNotice;
+  readonly receipt?: HopReceipt;
+}) {
+  const hopId = reroute?.hopId ?? receipt?.hopId ?? "github-notarize-gist";
+  const provider = reroute?.failedProvider ?? receipt?.provider ?? "connector";
+  const fallback = reroute?.fallbackRoute ?? receipt?.reroutedTo ?? "local-ledger";
+  const proofHash = receipt?.proofHash;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.96, rotate: -0.6 }}
+      animate={{ opacity: 1, scale: 1, rotate: 0 }}
+      className="rounded-2xl border-2 border-[var(--quibble-tangerine)] bg-gradient-to-r from-[#FFD84D]/55 via-[#FFF2B2] to-[#FF7A2F]/25 p-4 shadow-sm"
+    >
+      <div className="flex flex-wrap items-start gap-3">
+        <Mascot persona="clause" size={38} mood="offended" />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--quibble-tangerine)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+              <WarningOctagon size={12} weight="bold" aria-hidden="true" />
+              ARTICLE 9 CONTINGENCY · 503 DETECTED -&gt; REROUTED LIVE
+            </span>
+            <span className="text-[11px] font-mono-code text-[#7c2d12]">
+              {hopId} ({provider}) -&gt; {fallback}
+            </span>
+          </div>
+          <p className="text-xs font-medium text-[var(--quibble-ink)]">
+            {reroute?.panicMessage ??
+              receipt?.deadpanNote ??
+              "Sabotaged gateway detected; committee preserved receipt via signed local ledger."}
+          </p>
+          {proofHash && (
+            <p className="mt-1 text-[11px] font-mono-code text-[#7c2d12]">
+              contingency sha256: {proofHash.slice(0, 16)}
+            </p>
+          )}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+export function PrecedentBannerCard({
+  source,
+  matches,
+}: {
+  readonly source: "pinecone" | "local_ledger";
+  readonly matches: readonly PrecedentEntry[];
+}) {
+  if (matches.length === 0) {
+    return null;
+  }
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="rounded-2xl border border-[#0D9488]/25 bg-[#F0FDFA] px-4 py-3 text-xs"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+        <span className="inline-flex items-center gap-1.5 font-bold text-[#115E59]">
+          <Database size={14} weight="duotone" aria-hidden="true" />
+          Pinecone Precedent Lookup ({matches.length} historical matches found)
+        </span>
+        <span className="rounded-full bg-[#CCFBF1] px-2 py-0.5 text-[10px] font-mono-code text-[#115E59]">
+          source: {source}
+        </span>
+      </div>
+      <div className="space-y-1">
+        {matches.slice(0, 2).map((m) => (
+          <p key={m.id} className="truncate font-mono-code text-[11px] text-[#134E4A]/85">
+            {m.score !== null ? `[${m.score.toFixed(2)}] ` : ""}
+            {m.prompt} — {m.outcome}
+          </p>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
+function parseSlackSnippet(snippet: string | null): {
+  readonly ts: string | null;
+  readonly handle: string | null;
+  readonly preview: string | null;
+} {
+  if (!snippet) {
+    return { ts: null, handle: null, preview: null };
+  }
+  const tsMatch = /ts=([0-9.]+)/.exec(snippet);
+  const handleMatch = /via (@[\w.-]+)/.exec(snippet);
+  const quoteMatch = /:\s*"([\s\S]+)"$/.exec(snippet);
+  return {
+    ts: tsMatch?.[1] ?? null,
+    handle: handleMatch?.[1] ?? null,
+    preview: quoteMatch?.[1] ?? null,
+  };
+}
+
+export function ChainHopPreviewFeed({
+  runId,
+  promptText,
+  verdictText,
+  hops,
+  activeHopId,
+  activeBeatLabel,
+  reroutes,
+  precedentLookup,
+}: {
+  readonly runId: string;
+  readonly promptText: string;
+  readonly verdictText: string | null;
+  readonly hops: readonly HopReceipt[];
+  readonly activeHopId: HopId | null;
+  readonly activeBeatLabel: string | null;
+  readonly reroutes: readonly TimelineRerouteNotice[];
+  readonly precedentLookup: {
+    readonly source: "pinecone" | "local_ledger";
+    readonly matches: readonly PrecedentEntry[];
+  } | null;
+}) {
+  const byHop = new Map<HopId, HopReceipt>();
+  for (const h of hops) {
+    byHop.set(h.hopId, h);
+  }
+  const rerouteByHop = new Map<HopId, TimelineRerouteNotice>();
+  for (const r of reroutes) {
+    rerouteByHop.set(r.hopId, r);
+  }
+
+  const intakeReceipt = byHop.get("intake-verify");
+  const llmReceipt = byHop.get("llm-consensus");
+  const pineconeReceipt = byHop.get("pinecone-precedent");
+  const ghIssueReceipt = byHop.get("github-open-issue");
+  const ghMemoReceipt = byHop.get("github-notarize-gist");
+  const slackBotReceipt = byHop.get("slack-bot-decree");
+  const slackAuditReceipt = byHop.get("slack-user-audit");
+  const finalMailReceipt = byHop.get("agentmail-deliver-and-close");
+
+  const ghIssueClosed =
+    finalMailReceipt?.status === "verified" &&
+    (finalMailReceipt.readBackSnippet ?? "").includes("state=closed");
+  const slackParsedAudit = parseSlackSnippet(slackAuditReceipt?.readBackSnippet ?? null);
+  const slackParsedBot = parseSlackSnippet(slackBotReceipt?.readBackSnippet ?? null);
+  const slackTs = slackParsedAudit.ts ?? slackParsedBot.ts ?? slackBotReceipt?.writeRef ?? null;
+
+  const reroutedReceipts = hops.filter((h) => h.status === "rerouted");
+
+  return (
+    <div className="space-y-3">
+      {/* Any Active Chaos Sabotage Detour Stickers */}
+      {reroutedReceipts.map((r) => (
+        <RerouteStickerCard
+          key={`reroute-${r.hopId}`}
+          reroute={rerouteByHop.get(r.hopId)}
+          receipt={r}
+        />
+      ))}
+
+      {/* Hop 1 & Hop 2: Intake & LLM Transcript Seal Strip */}
+      {(intakeReceipt || llmReceipt) && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="grid gap-2.5 sm:grid-cols-2"
+        >
+          {intakeReceipt && (
+            <div className="rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] p-3.5">
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold">
+                  <EnvelopeSimple size={15} weight="duotone" className="text-[var(--quibble-cobalt)]" aria-hidden="true" />
+                  Hop 1 · Intake Verify
+                </span>
+                <span className="rounded-full bg-[var(--quibble-mint)]/75 px-2 py-0.5 text-[10px] font-mono-code font-semibold text-[#14532d]">
+                  {intakeReceipt.status} · {intakeReceipt.latencyMs}ms
+                </span>
+              </div>
+              <p className="text-[11px] font-mono-code text-[var(--quibble-muted)] break-all">
+                {intakeReceipt.readBackSnippet}
+              </p>
+            </div>
+          )}
+
+          {llmReceipt && (
+            <div className="rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] p-3.5">
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold">
+                  <Cpu size={15} weight="duotone" className="text-[var(--quibble-violet)]" aria-hidden="true" />
+                  Hop 2 · LLM Consensus Seal
+                </span>
+                <span className="rounded-full bg-[var(--quibble-mint)]/75 px-2 py-0.5 text-[10px] font-mono-code font-semibold text-[#14532d]">
+                  {llmReceipt.status} · {llmReceipt.latencyMs}ms
+                </span>
+              </div>
+              <p className="text-[11px] font-mono-code text-[var(--quibble-muted)]">
+                {llmReceipt.readBackSnippet}
+              </p>
+            </div>
+          )}
+        </motion.div>
+      )}
+
+      {/* Hop 3: Pinecone Grudge Lookup & Upsert Card */}
+      {pineconeReceipt && (
+        <motion.article
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-2xl border border-[#0D9488]/25 bg-[#ECFDF5]/85 p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#CCFBF1] text-[#0F766E]">
+                <Database size={17} weight="duotone" aria-hidden="true" />
+              </span>
+              <div>
+                <h4 className="text-sm font-bold text-[#134E4A]">
+                  Pinecone Grudge Ledger (Hop 3)
+                </h4>
+                <p className="text-[11px] font-mono-code text-[#115E59]">
+                  {pineconeReceipt.readBackSnippet ?? pineconeReceipt.deadpanNote} · {pineconeReceipt.latencyMs}ms
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full bg-[#15803d] px-2.5 py-0.5 text-[10px] font-mono-code font-semibold text-white">
+              {pineconeReceipt.status}
+            </span>
+          </div>
+
+          {precedentLookup && precedentLookup.matches.length > 0 && (
+            <div className="mt-2 space-y-1 rounded-xl border border-[#0D9488]/15 bg-white/80 p-2.5">
+              {precedentLookup.matches.slice(0, 3).map((m) => (
+                <div
+                  key={m.id}
+                  className="flex items-center justify-between gap-2 text-[11px] font-mono-code text-[#134E4A]"
+                >
+                  <span className="truncate">{m.prompt}</span>
+                  {m.score !== null && (
+                    <span className="shrink-0 rounded bg-[#CCFBF1] px-1.5 py-0.5 text-[10px]">
+                      score {m.score.toFixed(2)}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </motion.article>
+      )}
+
+      {/* Hop 4 & Hop 5: Authentic GitHub Public Issue & Notarized Memo Card */}
+      {ghIssueReceipt && (
+        <motion.article
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-2xl border border-black/10 bg-white p-4 shadow-2xs"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-2.5">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f6f8fa] border border-black/10 text-[#181615]">
+                <GithubLogo size={19} weight="fill" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-mono-code text-[var(--quibble-muted)]">
+                    siddhiguptas/quibble-ledger · Hop 4 &amp; Hop 5
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white ${
+                      ghIssueClosed ? "bg-[#7C4DFF]" : "bg-[#1a7f37]"
+                    }`}
+                  >
+                    <GitBranch size={11} weight="bold" aria-hidden="true" />
+                    {ghIssueClosed ? "Closed · Bureaucracy Satisfied" : "Open"}
+                  </span>
+                </div>
+                <h4 className="mt-1 text-sm font-bold text-[#181615]">
+                  {ghIssueReceipt.writeRef ?? ""} [quibble] Docket {runId}:{" "}
+                  {promptText.slice(0, 60)}
+                </h4>
+              </div>
+            </div>
+            <span className="shrink-0 rounded-full bg-[var(--quibble-mint)]/70 px-2.5 py-0.5 text-[10px] font-mono-code font-semibold text-[#14532d]">
+              {ghIssueReceipt.latencyMs}ms
+            </span>
+          </div>
+
+          {ghMemoReceipt && (
+            <div className="mb-3 rounded-xl border border-black/8 bg-[#f6f8fa] px-3 py-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#181615]">
+                  <FileText size={14} weight="duotone" className="text-[var(--quibble-cobalt)]" aria-hidden="true" />
+                  GitHub Notarized Memo (Hop 5)
+                </span>
+                {ghMemoReceipt.proofHash && (
+                  <span className="font-mono-code text-[10px] text-[var(--quibble-muted)]">
+                    sha #{ghMemoReceipt.proofHash.slice(0, 12)}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-[11px] font-mono-code text-[var(--quibble-muted)]">
+                {ghMemoReceipt.readBackSnippet ?? ghMemoReceipt.deadpanNote}
+              </p>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            {ghIssueReceipt.externalUrl && (
+              <a
+                href={ghIssueReceipt.externalUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-black/15 bg-[#f6f8fa] px-3 py-1 text-xs font-semibold text-[#181615] no-underline hover:bg-[#eef1f4]"
+              >
+                <span>Open GitHub Issue</span>
+                <ArrowSquareOut size={12} aria-hidden="true" />
+              </a>
+            )}
+            {ghMemoReceipt?.externalUrl && (
+              <a
+                href={ghMemoReceipt.externalUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#2563EB]/25 bg-[#EEF4FF] px-3 py-1 text-xs font-semibold text-[#1E40AF] no-underline hover:bg-[#DBEAFE]"
+              >
+                <span>Open Notarized Gist</span>
+                <ArrowSquareOut size={12} aria-hidden="true" />
+              </a>
+            )}
+          </div>
+        </motion.article>
+      )}
+
+      {/* Hop 6 & Hop 7: Authentic Slack #quibble-committee Live Broadcast + Independent Audit */}
+      {slackBotReceipt && (
+        <motion.article
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xs"
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-black/8 bg-[#faf8fb] px-4 py-2">
+            <div className="flex items-center gap-2">
+              <SlackLogo size={16} weight="fill" className="text-[#4A154B]" aria-hidden="true" />
+              <span className="text-xs font-bold text-[#181615]">#quibble-committee</span>
+              <span className="text-[11px] font-mono-code text-[var(--quibble-muted)]">
+                Slack Bot Decree (Hop 6)
+              </span>
+            </div>
+            {slackTs && (
+              <span className="rounded-full bg-white border border-black/10 px-2 py-0.5 text-[10px] font-mono-code text-[var(--quibble-muted)]">
+                ts #{slackTs}
+              </span>
+            )}
+          </div>
+
+          <div className="p-4">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#4A154B] text-white">
+                <Robot size={18} weight="duotone" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className="text-sm font-bold text-[#181615]">Sprites Bot</span>
+                  <span className="rounded bg-[#4A154B]/10 px-1.5 py-0.5 text-[10px] font-mono-code font-bold text-[#4A154B]">
+                    APP
+                  </span>
+                  <span className="text-[11px] font-mono-code text-[var(--quibble-muted)]">
+                    {slackBotReceipt.latencyMs}ms
+                  </span>
+                </div>
+
+                <div className="border-l-3 border-[#4A154B] pl-3 text-xs text-[#181615] space-y-1">
+                  <p className="font-mono-code text-[11px] text-[#4A154B]">
+                    [quibble {runId}] Executive Decree
+                  </p>
+                  <p className="font-semibold">
+                    {verdictText ??
+                      slackParsedAudit.preview ??
+                      slackBotReceipt.readBackSnippet}
+                  </p>
+                  <p className="text-[var(--quibble-muted)]">
+                    Prompt: &ldquo;{promptText}&rdquo;
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {slackAuditReceipt && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#15803d]/15 bg-[var(--quibble-mint)]/45 px-4 py-2 text-xs text-[#14532d]">
+              <div className="flex items-center gap-1.5 font-semibold">
+                <UserCheck size={15} weight="duotone" aria-hidden="true" />
+                <span>
+                  Independently audited by Slack User account (
+                  {slackParsedAudit.handle ?? "human user"}) · conversations.history verified · ts #
+                  {slackTs ?? "ok"}
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-1 font-mono-code text-[10px]">
+                <CheckCircle size={12} weight="fill" aria-hidden="true" />
+                Hop 7 · {slackAuditReceipt.latencyMs}ms
+              </span>
+            </div>
+          )}
+        </motion.article>
+      )}
+
+      {/* Hop 8: AgentMail Postcard Dispatch */}
+      {finalMailReceipt && (
+        <motion.article
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-2xl border border-[#EA580C]/20 bg-[#FDFBF7] p-4 shadow-2xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFEDD5] text-[#9A3412]">
+                <PaperPlaneTilt size={16} weight="duotone" aria-hidden="true" />
+              </span>
+              <div>
+                <h4 className="text-sm font-bold text-[var(--quibble-ink)]">
+                  AgentMail Final Dispatch &amp; GitHub Closure (Hop 8)
+                </h4>
+                <p className="text-[11px] font-mono-code text-[var(--quibble-muted)]">
+                  From siddhiguptas@agentmail.to · {finalMailReceipt.latencyMs}ms
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#15803d] px-2.5 py-0.5 text-[10px] font-mono-code font-bold uppercase text-white">
+              <Stamp size={11} weight="fill" aria-hidden="true" />
+              Delivered &amp; Sealed
+            </span>
+          </div>
+
+          <p className="rounded-xl border border-[var(--quibble-border)] bg-white px-3 py-2 text-[11px] font-mono-code text-[var(--quibble-muted)] break-all">
+            {finalMailReceipt.readBackSnippet ?? finalMailReceipt.deadpanNote}
+          </p>
+        </motion.article>
+      )}
+
+      {/* Active In-Flight Hop Card */}
+      {activeHopId && !byHop.has(activeHopId) && activeBeatLabel && (
+        <HopInFlightCard hopId={activeHopId} label={activeBeatLabel} />
+      )}
+    </div>
+  );
+}
+
+export function FinalVerdictReceiptCard({
+  verdict,
+  absurdityJustification,
+  formalMemoMarkdown,
+  hops,
+  metrics,
+  turnsCount,
+}: {
+  readonly verdict: string;
+  readonly absurdityJustification: string | null;
+  readonly formalMemoMarkdown: string | null;
+  readonly hops: readonly HopReceipt[];
+  readonly metrics: AbsurdityMetrics | null;
+  readonly turnsCount: number;
+}) {
+  const [showFormalMemo, setShowFormalMemo] = useState(false);
+
+  const githubReceipt = hops.find((h) => h.hopId === "github-open-issue" && h.externalUrl);
+  const notarizedMemoReceipt = hops.find(
+    (h) => h.hopId === "github-notarize-gist" && h.externalUrl,
+  );
+
+  const verifiedHops =
+    metrics?.hopsVerified ??
+    hops.filter((h) => h.status === "verified" || h.status === "rerouted").length;
+  const elapsedSec = metrics ? (metrics.timeWastedMs / 1000).toFixed(1) : "0.0";
+
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      aria-label="Final committee verdict"
+      className="overflow-hidden rounded-[26px] border border-[#15803d]/25 bg-gradient-to-br from-[var(--quibble-mint)]/50 via-[var(--quibble-ivory)] to-[var(--quibble-periwinkle)]/40 shadow-sm"
+    >
+      {/* Massive Bureaucracy Expense Receipt Header Strip */}
+      <div className="border-b border-[#15803d]/15 bg-white/75 px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#15803d] px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
+            <CheckCircle size={13} weight="fill" aria-hidden="true" />
+            <span>BUREAUCRACY EXPENSE RECEIPT</span>
+          </span>
+          {metrics && (
+            <span className="text-[11px] font-mono-code font-semibold text-[#14532d]">
+              {metrics.overthinkingMultiplier.toFixed(1)}x overthinking ratio ·{" "}
+              {metrics.tokensBurned.toLocaleString()} tokens
+            </span>
+          )}
+        </div>
+        <p className="text-xs sm:text-sm font-mono-code font-semibold text-[var(--quibble-ink)]">
+          5 Sprites Woken · {metrics?.debateTurns ?? turnsCount} Arguments ·{" "}
+          {verifiedHops || 8} Live Connectors Verified · {elapsedSec}s Wasted · 0 Keys on Disk
+        </p>
+      </div>
+
+      {/* Comically Tiny Deadpan Centered Answer */}
+      <div className="p-5 sm:p-6">
+        <div className="mx-auto max-w-lg rounded-2xl border border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] px-5 py-4 text-center shadow-xs">
+          <span className="block text-[10px] font-mono-code uppercase tracking-widest text-[var(--quibble-muted)] mb-1">
+            Official 1-Line Answer
+          </span>
+          <p className="text-lg sm:text-xl font-extrabold tracking-tight text-[var(--quibble-ink)]">
+            {verdict}
+          </p>
+        </div>
+
+        {absurdityJustification && (
+          <p className="mt-4 text-center text-xs sm:text-sm text-[var(--quibble-muted)] max-w-xl mx-auto">
+            <ChatCenteredText size={14} weight="duotone" className="inline mr-1.5 align-text-bottom" aria-hidden="true" />
+            {absurdityJustification}
+          </p>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+          {githubReceipt?.externalUrl && (
+            <a
+              href={githubReceipt.externalUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] px-3.5 py-1.5 text-xs font-semibold text-[var(--quibble-ink)] no-underline hover:bg-[var(--quibble-ivory)]"
+            >
+              <span>GitHub Public Issue</span>
+              <ArrowSquareOut size={13} aria-hidden="true" />
+            </a>
+          )}
+          {notarizedMemoReceipt?.externalUrl && (
+            <a
+              href={notarizedMemoReceipt.externalUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] px-3.5 py-1.5 text-xs font-semibold text-[var(--quibble-ink)] no-underline hover:bg-[var(--quibble-ivory)]"
+            >
+              <span>GitHub Notarized Memo</span>
+              <ArrowSquareOut size={13} aria-hidden="true" />
+            </a>
+          )}
+          {formalMemoMarkdown && (
+            <button
+              type="button"
+              onClick={() => setShowFormalMemo((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] px-3.5 py-1.5 text-xs font-semibold text-[var(--quibble-ink)] cursor-pointer"
+            >
+              <FileText size={13} aria-hidden="true" />
+              <span>{showFormalMemo ? "Hide Formal Memo" : "Read Formal Memo"}</span>
+            </button>
+          )}
+        </div>
+
+        {showFormalMemo && formalMemoMarkdown && (
+          <pre className="mt-3 whitespace-pre-wrap rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)] p-4 text-xs font-mono-code text-[var(--quibble-ink)]">
+            {formalMemoMarkdown}
+          </pre>
+        )}
+      </div>
+    </motion.section>
+  );
+}

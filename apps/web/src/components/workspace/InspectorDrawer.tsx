@@ -16,8 +16,10 @@ import type {
   HopId,
   HopReceipt,
   HopSabotageState,
+  PersonaId,
   SpriteTelemetry,
 } from "@quibble/shared";
+import { Mascot } from "../Mascot.js";
 
 const DEFAULT_HOPS_META: ReadonlyArray<{
   readonly hopId: HopId;
@@ -147,7 +149,7 @@ export function InspectorDrawer({
             }`}
           >
             <LinkIcon size={13} weight="bold" aria-hidden="true" />
-            <span>8-Hop Chain</span>
+            <span>Chaos &amp; Hops</span>
           </button>
           <button
             type="button"
@@ -194,13 +196,15 @@ export function InspectorDrawer({
               return (
                 <div
                   key={hop.hopId}
-                  className={`rounded-2xl border p-3 transition-colors ${
+                  className={`rounded-2xl border p-2.5 transition-all ${
                     sabotaged
-                      ? "border-[#e11d48]/35 bg-[var(--quibble-blush)]/35"
-                      : "border-[var(--quibble-border)] bg-[var(--quibble-paper)]"
+                      ? "border-[#e11d48]/40 bg-[var(--quibble-blush)]/35"
+                      : isActive
+                        ? "border-[var(--quibble-cobalt)]/55 bg-[var(--quibble-periwinkle)]/35 shadow-xs"
+                        : "border-[var(--quibble-border)] bg-[var(--quibble-paper)]"
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <span className="text-[10px] font-mono-code text-[var(--quibble-muted)]">
@@ -208,55 +212,39 @@ export function InspectorDrawer({
                         </span>
                         <span className="text-xs font-bold truncate">{hop.title}</span>
                       </div>
-                      <p className="text-[11px] font-mono-code text-[var(--quibble-muted)]">
+                      <p className="text-[10px] font-mono-code text-[var(--quibble-muted)]">
                         {hop.provider}
+                        {receipt ? ` · ${receipt.latencyMs}ms` : ""}
+                        {receipt?.proofHash ? ` · #${receipt.proofHash.slice(0, 7)}` : ""}
                       </p>
                     </div>
                     <HopStatusBadge status={status} />
                   </div>
 
-                  {receipt && (
-                    <div className="mt-2 space-y-1.5 text-[11px]">
-                      <div className="flex flex-wrap items-center gap-1.5 font-mono-code text-[var(--quibble-muted)]">
-                        <span>{receipt.writeLatencyMs}ms W</span>
-                        <span>·</span>
-                        <span>{receipt.verifyLatencyMs}ms V</span>
-                        {receipt.proofHash && (
-                          <>
-                            <span>·</span>
-                            <span>#{receipt.proofHash.slice(0, 8)}</span>
-                          </>
-                        )}
-                      </div>
-                      {receipt.readBackSnippet && (
-                        <p className="text-[var(--quibble-muted)] leading-snug">
-                          {receipt.readBackSnippet}
-                        </p>
-                      )}
-                      {receipt.reroutedTo && (
-                        <p className="font-mono-code text-[#9a3412] bg-[var(--quibble-butter)]/35 rounded-lg px-2 py-1">
-                          Rerouted -&gt; {receipt.reroutedTo}
-                        </p>
-                      )}
-                      {receipt.externalUrl && (
+                  {receipt?.reroutedTo && (
+                    <p className="mt-1.5 font-mono-code text-[10px] text-[#9a3412] bg-[var(--quibble-butter)]/45 rounded-lg px-2 py-1">
+                      Rerouted -&gt; {receipt.reroutedTo}
+                    </p>
+                  )}
+
+                  {/* Chaos Sabotage Switch & Link */}
+                  <div className="mt-2 pt-2 border-t border-[var(--quibble-border)] flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-[var(--quibble-muted)]">
+                        Sabotage Hop
+                      </span>
+                      {receipt?.externalUrl && (
                         <a
                           href={receipt.externalUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[var(--quibble-cobalt)] hover:underline font-medium"
+                          className="inline-flex items-center gap-0.5 text-[10px] font-medium text-[var(--quibble-cobalt)] hover:underline"
                         >
-                          <span>Open Receipt</span>
-                          <ArrowSquareOut size={12} aria-hidden="true" />
+                          <span>Receipt</span>
+                          <ArrowSquareOut size={11} aria-hidden="true" />
                         </a>
                       )}
                     </div>
-                  )}
-
-                  {/* Chaos Sabotage Switch */}
-                  <div className="mt-2.5 pt-2 border-t border-[var(--quibble-border)] flex items-center justify-between">
-                    <span className="text-[11px] text-[var(--quibble-muted)]">
-                      Sabotage Hop
-                    </span>
                     <button
                       type="button"
                       role="switch"
@@ -349,30 +337,45 @@ export function InspectorDrawer({
 
             {/* Live Sprite Fleet Roster */}
             <div className="space-y-2">
-              {sprites.map((sprite) => (
-                <div
-                  key={sprite.spriteName}
-                  className="rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)] p-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold font-mono-code">
-                      {sprite.spriteName}
-                    </span>
-                    <span className="rounded-full bg-[var(--quibble-canvas)] border border-[var(--quibble-border)] px-2 py-0.5 text-[10px] font-mono-code">
-                      {sprite.status}
-                    </span>
+              {sprites.map((sprite) => {
+                const personaForSprite: PersonaId =
+                  sprite.persona === "worker"
+                    ? "slouch"
+                    : sprite.persona === "core"
+                      ? "quibble"
+                      : sprite.persona;
+                return (
+                  <div
+                    key={sprite.spriteName}
+                    className="flex items-center gap-2.5 rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)] p-3"
+                  >
+                    <Mascot
+                      persona={personaForSprite}
+                      size={30}
+                      mood={sprite.status === "executing" ? "speaking" : "idle"}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold font-mono-code truncate">
+                          {sprite.spriteName}
+                        </span>
+                        <span className="rounded-full bg-[var(--quibble-canvas)] border border-[var(--quibble-border)] px-2 py-0.5 text-[10px] font-mono-code">
+                          {sprite.status}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] font-mono-code text-[var(--quibble-muted)]">
+                        <span>{sprite.executionMode}</span>
+                        {sprite.lastLatencyMs !== null && (
+                          <span>· {sprite.lastLatencyMs}ms</span>
+                        )}
+                        {sprite.lastCommandExitCode !== null && (
+                          <span>· exit {sprite.lastCommandExitCode}</span>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] font-mono-code text-[var(--quibble-muted)]">
-                    <span>{sprite.executionMode}</span>
-                    {sprite.lastLatencyMs !== null && (
-                      <span>· {sprite.lastLatencyMs}ms</span>
-                    )}
-                    {sprite.lastCommandExitCode !== null && (
-                      <span>· exit {sprite.lastCommandExitCode}</span>
-                    )}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </>
         )}
