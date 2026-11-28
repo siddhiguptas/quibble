@@ -1,76 +1,226 @@
-# quibble
+<div align="center">
 
-**The Overthinking Committee on Fly.io Sprites** — built for the Fly.io Hacksgiving Hackathon.
+<img src="docs/assets/logo.svg" alt="quibble logo" height="66" />
 
-Give `quibble` any two-second chore (`"Center a div"`, `"Remind me to buy milk"`, `"What is 2 + 2?"`). Five isolated persona Sprites wake up, bicker across three parliamentary rounds plus an off-topic derailment, attempt to steal API keys from disk (proving zero secrets exist), verify the answer with a Python script on Linux, and route a single-sentence verdict across 8 write-then-read-back verified Fly Connectors.
+<br />
+<br />
 
-If you dare rush them (`"Hurry up"`), the committee encrypts your verdict on disk with AES-256-GCM, snapshots the VM with a Fly Sprite Checkpoint, emails an offended notice via AgentMail, and holds your answer hostage until you score `>= 70/100` on their Sincerity Tribunal (or click **Refuse to apologize** to trigger a real Checkpoint Restore).
+<img src="docs/assets/banner.svg" alt="quibble - Never do in one step what a committee of Sprites can argue about" width="100%" />
 
----
+<br />
+<br />
 
-## Architecture Highlights
+**An overthinking AI committee on Fly.io Sprites that turns any 2-second chore into a multi-VM debate, an 8-app Rube Goldberg relay, and a hostage negotiation.**
 
-- **Zero API Keys on Disk:** `quibble` never stores external credentials in `.env` or source code. Every external request calls `https://api.sprites.dev/v1/gateway/<provider>/<connection_id>/<path>` with zero `Authorization` headers; Fly's gateway authenticates the calling Sprite identity and injects credentials server-side.
-- **Monorepo Layout:**
-  - `packages/shared`: Zod schemas for domain telemetry, 8-hop receipts, hostage state, and SSE events (`@quibble/shared`).
-  - `apps/server`: Fastify 5 + Node 24 (`node:sqlite` WAL store, AES-256-GCM Hostage Vault, `GatewayClient`, Groq -> OpenRouter `LLMRouter`, `SpriteFleetManager`, `ChainEngine`, and `@fastify/static` SPA serving).
-  - `apps/web`: React 19 + Vite + Tailwind CSS + Framer Motion + Lenis + `@phosphor-icons/react` landing page (`/`) and 3-pane committee workspace (`/app`).
+<p>
+  <img src="https://img.shields.io/badge/Fly.io-Sprites-3B6CF6?style=flat-square&labelColor=181615" alt="Fly.io Sprites" />
+  <img src="https://img.shields.io/badge/Hacksgiving-2026-CCFF00?style=flat-square&labelColor=181615&color=8F9E1E" alt="Hacksgiving 2026" />
+  <img src="https://img.shields.io/badge/Zero_Keys-On_Disk-18B87A?style=flat-square&labelColor=181615" alt="Zero Keys on Disk" />
+  <img src="https://img.shields.io/badge/Connectors-8_Verified_Hops-FFD84D?style=flat-square&labelColor=181615" alt="8 Live Connectors" />
+  <img src="https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&labelColor=181615" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/License-MIT-F472B6?style=flat-square&labelColor=181615" alt="License MIT" />
+</p>
 
----
+<p>
+  <strong><a href="https://quibble-core-b632a.sprites.app">Live Demo</a></strong>
+  &nbsp;&middot;&nbsp;
+  <strong><a href="https://youtu.be/TODO_DEMO_VIDEO_URL">Demo Video</a></strong>
+  &nbsp;&middot;&nbsp;
+  <strong><a href="#what-quibble-does">How It Works</a></strong>
+  &nbsp;&middot;&nbsp;
+  <strong><a href="#run-it-on-your-own-flyio-account">Deploy Your Own</a></strong>
+</p>
 
-## Configuring Connectors in the Fly.io Dashboard
-
-1. Copy the non-secret template:
-   ```bash
-   cp quibble.config.example.json quibble.config.json
-   ```
-2. In the **Fly.io / Sprites Dashboard -> Connectors**, create connections for:
-   - **Groq (Custom API):** `base_api_url = https://api.groq.com`, `auth_method = header` (`Bearer <GROQ_API_KEY>`).
-   - **Ollama (First-party):** Secondary inference failover (`gpt-oss:120b`).
-   - **OpenRouter (First-party):** Automatic failover model `openrouter/free`.
-   - **GitHub (OAuth):** Target ledger repository (`repoOwner`, `repoName`) for public issues & Gist/comment notarized memos.
-   - **Pinecone (Custom API):** `base_api_url = https://<your-index-host>`, `auth_method = custom_header` (`Api-Key`), Documents API `2026-07`.
-   - **AgentMail (First-party):** Committee inbox (`inboxId`).
-   - **Slack Bot (`slack_bot`):** Executive broadcast bot posting decrees to the configured channel.
-   - **Slack User (`slack`):** Independent human Slack account cross-verifying bot messages via `conversations.history` and `auth.test`.
-3. Grant your Sprites (`quibble-core`, `quibble-chair`, `quibble-clause`, `quibble-slouch`, `quibble-dread`, `quibble-relay`, `quibble-worker`) access under each connector's **deny-by-default access policy**.
-4. Paste ONLY the non-secret `connectionId` strings and repo/channel metadata into `quibble.config.json`. `quibble.config.ts` automatically scans and rejects any API key or secret token placed in config.
+</div>
 
 ---
 
-## Deploying to a Fly.io Sprite
+<div align="center">
 
-Copy the repository into `/home/sprite/quibble` inside your primary Sprite (`quibble-core`) and run:
+<img src="docs/assets/shot-landing.png" alt="quibble landing page running on Fly.io Sprites" width="100%" />
 
-```bash
-chmod +x scripts/deploy-sprite.sh
-./scripts/deploy-sprite.sh
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/shot-committee.png" alt="Live Committee Ring and 5 persona debate cards" width="100%" />
+      <sub><strong>Act I — Committee Ring:</strong> 5 cursor-tracking Sprites convene over a 2-word task.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/shot-chain.png" alt="Act IV 8-app verified relay with Slack preview and chaos sabotage toggles" width="100%" />
+      <sub><strong>Act IV — 8-Hop Relay &amp; Chaos:</strong> Pinecone, GitHub, Slack preview &amp; live 503 sabotage.</sub>
+    </td>
+  </tr>
+</table>
+
+</div>
+
+---
+
+## What quibble Does
+
+- **Tiny Intake:** Give it a 2-second task (`"2+2"`, `"Center a div"`, `"Remind me to buy milk"`).
+- **Committee Fight:** Wakes isolated Fly.io Sprites (`quibble`, `clause`, `slouch`, `dread`, `relay`) to argue, derail, scan for secrets, and run a real Python verification script on Linux disk.
+- **8-App Verified Relay:** Routes the 1-line answer through 8 Fly.io Connector Gateway hops with write + read-back verification receipts (plus a live **Sabotage Hop** toggle to trigger 503 Article 9 failover).
+- **Hostage Bonus:** Tell them to `"hurry up"` and they encrypt the answer on disk (`AES-256-GCM`), snapshot a Fly Checkpoint, and grade your apology on a 0–100 sincerity scale before unlocking it.
+
+---
+
+## Try Asking
+
+| Prompt | What Actually Happens | Final Output |
+| --- | --- | --- |
+| `"What is 2 + 2?"` | Multi-round committee debate, `slouch` fails to steal keys (`0 secrets`), Python Peano proof on disk, Pinecone lookup, GitHub Issue + Gist, Slack Bot + Slack User audit, AgentMail closeout. | `"2 + 2 equals 4."` |
+| `"Center a div"` | Bylaw compliance debate led by Counsel Clause, Pinecone precedent check, empirical CSS alignment script on Linux, notarized Markdown memo archived to GitHub. | `"display: grid; place-items: center;"` |
+| `"Hurry up and remind me to buy milk"` | Impatience detected, verdict locked inside `/var/quibble/vault/*.locked` (`AES-256-GCM`), Fly Checkpoint snapshot created, offended email sent via AgentMail; refusing rolls back the VM. | Unlocked only at `score >= 70/100` (runs 8-hop dispatch on release). |
+
+<details>
+<summary><strong>Preview: Hostage Mode AES-256-GCM Vault &amp; Sincerity Tribunal</strong></summary>
+<br />
+<div align="center">
+  <img src="docs/assets/shot-hostage.png" alt="Hostage Mode vault lock, Fly Checkpoint ID, and Sincerity Tribunal" width="92%" />
+</div>
+</details>
+
+---
+
+## Meet the Committee & 8-Hop Pipeline
+
+### The Cast (5 Fly.io Sprite Personas)
+
+| Persona | Title | Sprite Responsibility |
+| --- | --- | --- |
+| **Chair Quibble** | Parliamentary Chair | Convenes quorum, scolds shortcuts, enforces binding cloture votes (`quibble-core`). |
+| **Counsel Clause** | Liability & Compliance Counsel | Cites imaginary bylaws (`404.9(c)`), pulls Pinecone grudges, triggers Article 9 failovers (`quibble-clause`). |
+| **Intern Slouch** | Red-Team Intern | Probes `env` and dotfiles on Linux disk hoping for a key shortcut, proving zero secrets exist (`quibble-slouch`). |
+| **Philosopher Dread** | Existential Determinism Auditor | Demands empirical Linux proof, takes offense when rushed, grades human apologies `0-100` (`quibble-core`). |
+| **Courier Relay** | Rube Goldberg Dispatch Engineer | Marshals the 1-line answer across 8 external connectors with cryptographic SHA-256 read-backs (`quibble-core`). |
+
+### The 8 Verified Hops
+
+| Hop | Fly Connector | Action | Read-Back Proof |
+| --- | --- | --- | --- |
+| `01` | **AgentMail** | Checks intake docket / inbox readiness | Reads back active intake message metadata via Gateway |
+| `02` | **Groq -> Ollama -> OpenRouter** | Seals debate transcript & model telemetry | Verifies deterministic SHA-256 transcript digest |
+| `03` | **Pinecone** | Upserts prompt, verdict & offense record | Queries index stats & matches prior precedents (`2026-07` API) |
+| `04` | **GitHub Issues** | Opens public ledger issue in configured repo | `GET /issues/{number}` confirms open state & URL |
+| `05` | **GitHub Gists** | Publishes 1-page notarized Markdown memo | `GET /gists/{id}` verifies content (falls back to issue comment if `gist` scope absent) |
+| `06` | **Slack Bot** | Posts executive decree to `#quibble-committee` | Captures returned Slack message `ts` & channel ID |
+| `07` | **Slack User** | Independent human Slack account cross-audit | Confirms bot message visibility via `conversations.history` + `auth.test` |
+| `08` | **AgentMail + GitHub** | Emails 1-line verdict & seals GitHub Issue | Confirms AgentMail message ID + `GET /issues/{number}` state `closed` |
+
+---
+
+## Why We Built It & Why Fly.io Sprites
+
+Built for **Fly.io Hacksgiving (Weird Uncle Award)** to test agent infrastructure with real distributed-systems rigor—even when the entire premise is peak bureaucratic inefficiency. Five personas, an encrypted hostage vault, and an 8-app audit pipeline turn a one-word question into an observable, fault-tolerant workflow.
+
+- **Zero Secrets on Disk:** Every LLM, GitHub, Pinecone, Slack, and AgentMail request calls `https://api.sprites.dev/v1/gateway/<provider>/<connection_id>/...` without `Authorization` headers. `quibble.config.ts` rejects credential-shaped values on boot, and `slouch` runs live `env` and dotfile scans proving `0 secrets found`.
+- **Hardware-Isolated MicroVMs:** Personas execute inside Firecracker Linux Sprites with persistent ext4 storage under `/var/quibble/` for SQLite WAL state (`state.db`), memos, and verification scripts.
+- **Copy-on-Write Checkpoints:** Triggering Hostage Mode takes a real VM snapshot (`POST /v1/sprites/{name}/checkpoint`); clicking **Refuse to apologize** invokes a live filesystem rollback (`POST .../restore`) and wipes ephemeral post-run state.
+- **Zero-Config Public Hosting:** One supervised service (`sprite-env services create web ... --http-port 3000`) plus `sprite url update --auth public` turns the orchestrator Sprite into a live full-stack deployment.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  U["Browser / AgentMail"] -->|"HTTP & SSE :3000"| CORE["Orchestrator Sprite (quibble-core)\nFastify + SQLite WAL + React UI"]
+  CORE -->|"Subprocesses / Sprites API"| FLEET["5-Persona Committee\nquibble · clause · slouch · dread · relay"]
+  CORE -->|"On Haste / Impatience"| VAULT["AES-256-GCM Hostage Vault\n+ CoW Sprite Checkpoint"]
+  CORE -->|"No Auth Headers"| GW["Fly.io Connector Gateway\napi.sprites.dev/v1/gateway"]
+  GW --> H1["LLMs\nGroq / Ollama / OpenRouter"]
+  GW --> H2["Memory & Ledger\nPinecone / GitHub"]
+  GW --> H3["Broadcast & Delivery\nSlack Bot / Slack User / AgentMail"]
 ```
 
-`scripts/deploy-sprite.sh` executes:
+---
+
+## Run It on Your Own Fly.io Account
+
+### Prerequisites
+
+- A [Fly.io / Sprites](https://sprites.dev) account
+- Sprites CLI installed and authenticated:
+  ```bash
+  curl https://sprites.dev/install.sh | bash && sprite login
+  ```
+- Node.js `>=24.0.0` (bundled inside Sprite base images; needed locally only for UI dev)
+
+### Step 1 — Create Your Sprites
+
 ```bash
+sprite create quibble-core --skip-console
+# Optional dedicated worker Sprites referenced in quibble.config.json:
+sprite create quibble-clause --skip-console
+sprite create quibble-slouch --skip-console
+```
+
+### Step 2 — Add Connectors in the Fly.io Dashboard
+
+Create connections in **Sprites Dashboard -> Connectors** using your own credentials (minimum 1 LLM connector such as **Groq** or **OpenRouter**; all others are optional and fail gracefully):
+
+| Connector Key | Provider Type | Purpose | Access Policy |
+| --- | --- | --- | --- |
+| `groq` | Custom API (`api.groq.com`) | Primary fast inference (`openai/gpt-oss-120b`) | **Allow all sprites** |
+| `ollama` | First-party `ollama` | Secondary inference failover (`gpt-oss:120b`) | **Allow all sprites** |
+| `openrouter` | First-party `openrouter` | Tertiary inference failover (`openrouter/free`) | **Allow all sprites** |
+| `github` | First-party `github` | Public issue ledger & memo Gists | **Allow all sprites** |
+| `pinecone` | Custom API (`<index-host>`) | Grudge & precedent vector index (`2026-07` API) | **Allow all sprites** |
+| `agentmail` | First-party `agentmail` | Intake check, hostage ransom notices & verdict delivery | **Allow all sprites** |
+| `slack_bot` | First-party `slack_bot` | Executive decree post to `#quibble-committee` | **Allow all sprites** |
+| `slack` | First-party `slack` | Independent user `conversations.history` audit | **Allow all sprites** |
+
+> [!IMPORTANT]
+> Connectors are **deny-by-default**. Set **Access Configuration -> Allow all sprites** (or explicitly grant `quibble-core`) on each connector so the Gateway injects auth headers cleanly.
+
+### Step 3 — Configure `quibble.config.json`
+
+Copy the placeholder template and insert only your non-secret `connectionId` values (plus your GitHub repo owner/name, AgentMail inbox, and Slack channel ID):
+
+```bash
+cp quibble.config.example.json quibble.config.json
+```
+
+Any connector still set to a placeholder or `"enabled": false` degrades cleanly to `skipped_unconfigured` without breaking the committee or 8-hop pipeline.
+
+### Step 4 — Deploy & Expose Publicly Inside `quibble-core`
+
+Clone the repository into `/home/sprite/quibble` inside `quibble-core` (along with your edited `quibble.config.json`), then build, start the supervised service, and expose it publicly:
+
+```bash
+git clone <YOUR_REPO_URL> /home/sprite/quibble
+cd /home/sprite/quibble
+
+sudo mkdir -p /var/quibble/vault /var/quibble/memos /var/quibble/artifacts
+sudo chown -R "$(whoami)" /var/quibble
+
 npm ci && npm run build
-sprite-env services create web --cmd node --args "apps/server/dist/index.js" --dir /home/sprite/quibble --http-port 3000
-sprite config update --url-auth public
+
+sprite-env services create web \
+  --cmd node \
+  --args "/home/sprite/quibble/apps/server/dist/index.js" \
+  --dir /home/sprite/quibble \
+  --http-port 3000
+
+sprite url update --auth public
 sprite checkpoint create --comment "clean-demo-baseline"
 ```
 
----
-
-## Local Development & Verification
+### Optional Local UI Dev Note
 
 ```bash
-# Typecheck all workspaces
-npm run typecheck
-
-# Run backend unit & integration tests (node:sqlite, AES-256-GCM vault, chaos rerouting, Fastify + SSE)
-npm test
-
-# Build shared, server, and web SPA
-npm run build
-
-# Start unified production server on port 3000 (serves /api/* and built React SPA)
-PORT=3000 node apps/server/dist/index.js
+npm run dev:server   # Starts Fastify on :3000 (local-isolated subprocess fallback without SPRITES_TOKEN)
+npm run dev:web      # Starts Vite dev server on :5173 proxying /api -> :3000
 ```
 
-When child Sprite management credentials (`SPRITES_TOKEN`) are absent in local dev, `SpriteFleetManager` runs real isolated child subprocesses and local disk snapshots, reporting `executionMode: "local-isolated"` transparently in all telemetry.
+To regenerate the framed README screenshots in `docs/assets/` after UI edits, run `node scripts/capture-readme-assets.mjs` (framing styles live in `scripts/frame-template.html`).
+
+---
+
+<div align="center">
+
+Built on **Fly.io Sprites & Connectors** for **Hacksgiving 2026** (Weird Uncle Award).
+Released under the **MIT License**.
+
+</div>

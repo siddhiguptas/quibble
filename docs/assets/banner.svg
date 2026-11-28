@@ -1,0 +1,230 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="quibble repo banner featuring 5 Fly.io Sprite mascots">
+  <title>quibble - Never do in one step what a committee of Sprites can argue about</title>
+
+  <defs>
+    <!-- Editable theme colors -->
+    <clipPath id="banner-canvas-clip">
+      <rect x="8" y="8" width="1264" height="344" rx="28" />
+    </clipPath>
+    <pattern id="subtle-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#181615" stroke-opacity="0.05" stroke-width="1" />
+    </pattern>
+  </defs>
+
+  <!-- Background Card Canvas (Milk Beige #F7F3EB + Crisp Offset Shadow) -->
+  <g id="banner-background">
+    <rect x="14" y="14" width="1260" height="340" rx="28" fill="#181615" opacity="0.12" />
+    <rect x="8" y="8" width="1264" height="344" rx="28" fill="#F7F3EB" stroke="#181615" stroke-width="2.5" />
+    <g clip-path="url(#banner-canvas-clip)">
+      <rect x="8" y="8" width="1264" height="344" fill="url(#subtle-grid)" />
+      <!-- Soft pastel atmosphere blooms -->
+      <circle cx="1090" cy="80" r="170" fill="#C8DCFF" opacity="0.35" />
+      <circle cx="880" cy="295" r="150" fill="#C2F2D6" opacity="0.32" />
+      <circle cx="210" cy="310" r="140" fill="#FFD84D" opacity="0.18" />
+    </g>
+  </g>
+
+  <!-- Left Column: Brand Identity, Headline & Verification Pills -->
+  <g id="banner-copy" transform="translate(54, 48)">
+    <!-- Brand Lockup Pill -->
+    <g id="brand-chip">
+      <rect x="0" y="0" width="234" height="34" rx="17" fill="#FDFBF7" stroke="#181615" stroke-width="2" />
+      <circle cx="18" cy="17" r="5" fill="#8F9E1E" />
+      <text
+        x="32"
+        y="22"
+        font-family="ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, monospace"
+        font-size="13"
+        font-weight="700"
+        fill="#181615"
+      >quibble · Fly.io Sprites</text>
+    </g>
+
+    <!-- Editable Main Headline -->
+    <text
+      x="0"
+      y="88"
+      font-family="'Bricolage Grotesque', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+      font-size="35"
+      font-weight="800"
+      letter-spacing="-1.0"
+      fill="#181615"
+    >Never do in one step what a</text>
+    <text
+      x="0"
+      y="132"
+      font-family="'Bricolage Grotesque', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+      font-size="35"
+      font-weight="800"
+      letter-spacing="-1.0"
+      fill="#181615"
+    >committee of Sprites can argue about</text>
+
+    <!-- Supporting Subline -->
+    <text
+      x="0"
+      y="174"
+      font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+      font-size="16"
+      font-weight="500"
+      fill="#57534E"
+    >Multi-microVM debate, Linux script proof &amp; 8-app Rube Goldberg relay.</text>
+
+    <!-- Bottom Feature Badges -->
+    <g id="feature-pills" transform="translate(0, 214)">
+      <!-- Pill 1 -->
+      <rect x="0" y="0" width="146" height="36" rx="18" fill="#C8DCFF" stroke="#181615" stroke-width="2" />
+      <text x="73" y="22" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#181615">Fly.io Sprites</text>
+
+      <!-- Pill 2 -->
+      <rect x="160" y="0" width="166" height="36" rx="18" fill="#C2F2D6" stroke="#181615" stroke-width="2" />
+      <text x="243" y="22" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#181615">Zero Keys on Disk</text>
+
+      <!-- Pill 3 -->
+      <rect x="340" y="0" width="156" height="36" rx="18" fill="#FFD84D" stroke="#181615" stroke-width="2" />
+      <text x="418" y="22" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700" fill="#181615">8 Verified Hops</text>
+    </g>
+  </g>
+
+  <!-- Right Panel: 5-Sprite Mascot Committee Lineup Stage -->
+  <g id="mascot-lineup" transform="translate(744, 34)">
+    <rect x="0" y="0" width="484" height="292" rx="24" fill="#FDFBF7" stroke="#181615" stroke-width="2.2" />
+    <text
+      x="242"
+      y="30"
+      text-anchor="middle"
+      font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
+      font-size="11.5"
+      font-weight="700"
+      letter-spacing="1.4"
+      fill="#78716C"
+    >FIVE ISOLATED SPRITE PERSONAS</text>
+
+    <!-- Subtle dashed conduit linking top row and bottom row -->
+    <path d="M 88 96 C 168 70, 316 70, 396 96" fill="none" stroke="#181615" stroke-opacity="0.16" stroke-width="2" stroke-dasharray="5 5" />
+    <path d="M 156 208 C 212 228, 272 228, 328 208" fill="none" stroke="#181615" stroke-opacity="0.16" stroke-width="2" stroke-dasharray="5 5" />
+
+    <!-- 1. Chair Quibble (Top Left) -->
+    <g id="persona-quibble" transform="translate(46, 48)">
+      <circle cx="44" cy="44" r="40" fill="#DBEAFE" />
+      <g transform="translate(8, 8) scale(0.6)">
+        <ellipse cx="22" cy="52" rx="14" ry="18" fill="#F472B6" stroke="#181615" stroke-width="4" transform="rotate(-15 22 52)" />
+        <ellipse cx="98" cy="52" rx="14" ry="18" fill="#F472B6" stroke="#181615" stroke-width="4" transform="rotate(15 98 52)" />
+        <path d="M 60 18 C 88 18 106 36 108 64 C 110 92 92 110 60 110 C 28 110 10 92 12 64 C 14 36 32 18 60 18 Z" fill="#3B6CF6" stroke="#181615" stroke-width="4.5" stroke-linejoin="round" />
+        <path d="M 52 20 C 48 8 58 6 60 14 C 62 4 72 6 68 18" fill="#60A5FA" stroke="#181615" stroke-width="3.8" stroke-linejoin="round" />
+        <ellipse cx="30" cy="74" rx="7" ry="4.5" fill="#F472B6" opacity="0.85" />
+        <ellipse cx="90" cy="74" rx="7" ry="4.5" fill="#F472B6" opacity="0.85" />
+        <ellipse cx="44" cy="58" rx="17" ry="20" fill="#FFFFFF" stroke="#181615" stroke-width="4" />
+        <ellipse cx="76" cy="58" rx="17" ry="20" fill="#FFFFFF" stroke="#181615" stroke-width="4" />
+        <ellipse cx="44" cy="58" rx="11" ry="14" fill="#181615" />
+        <ellipse cx="76" cy="58" rx="11" ry="14" fill="#181615" />
+        <circle cx="41" cy="53" r="4.2" fill="#FFFFFF" />
+        <circle cx="73" cy="53" r="4.2" fill="#FFFFFF" />
+        <circle cx="48" cy="63" r="2.2" fill="#FFFFFF" />
+        <circle cx="80" cy="63" r="2.2" fill="#FFFFFF" />
+        <path d="M 54 78 Q 60 85 66 78" stroke="#181615" stroke-width="3.8" stroke-linecap="round" fill="#181615" />
+        <path d="M 56 80 Q 60 84 64 80" fill="#F472B6" />
+        <line x1="52" y1="96" x2="68" y2="88" stroke="#D97706" stroke-width="3" stroke-linecap="round" />
+        <rect x="63" y="82" width="10" height="6" rx="2" transform="rotate(-26 63 82)" fill="#FFD84D" stroke="#181615" stroke-width="2.2" />
+        <circle cx="48" cy="94" r="5" fill="#FFFFFF" stroke="#181615" stroke-width="2.5" />
+        <circle cx="72" cy="94" r="5" fill="#FFFFFF" stroke="#181615" stroke-width="2.5" />
+      </g>
+      <text x="44" y="102" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#181615">Quibble</text>
+    </g>
+
+    <!-- 2. Counsel Clause (Top Center) -->
+    <g id="persona-clause" transform="translate(198, 48)">
+      <circle cx="44" cy="44" r="40" fill="#FEF3C7" />
+      <g transform="translate(8, 8) scale(0.6)">
+        <ellipse cx="20" cy="54" rx="14" ry="18" fill="#F472B6" stroke="#181615" stroke-width="3.8" transform="rotate(-18 20 54)" />
+        <ellipse cx="100" cy="54" rx="14" ry="18" fill="#F472B6" stroke="#181615" stroke-width="3.8" transform="rotate(18 100 54)" />
+        <path d="M 60 18 C 88 18 106 36 108 66 C 110 94 92 110 60 110 C 28 110 10 94 12 66 C 14 36 32 18 60 18 Z" fill="#FFD84D" stroke="#181615" stroke-width="4.5" stroke-linejoin="round" />
+        <path d="M 50 18 C 45 6 56 4 58 12 C 61 2 71 4 67 16 C 73 8 78 12 72 20" fill="#F59E0B" stroke="#181615" stroke-width="3.6" stroke-linejoin="round" />
+        <ellipse cx="43" cy="56" rx="16" ry="18" fill="#FFFFFF" stroke="#181615" stroke-width="3.6" />
+        <ellipse cx="77" cy="56" rx="16" ry="18" fill="#FFFFFF" stroke="#181615" stroke-width="3.6" />
+        <ellipse cx="43" cy="56" rx="10" ry="12" fill="#181615" />
+        <ellipse cx="77" cy="56" rx="10" ry="12" fill="#181615" />
+        <circle cx="40" cy="52" r="3.8" fill="#FFFFFF" />
+        <circle cx="74" cy="52" r="3.8" fill="#FFFFFF" />
+        <circle cx="43" cy="56" r="18" fill="none" stroke="#181615" stroke-width="4.5" />
+        <circle cx="77" cy="56" r="18" fill="none" stroke="#181615" stroke-width="4.5" />
+        <path d="M 61 56 Q 60 51 59 56" stroke="#181615" stroke-width="4" stroke-linecap="round" fill="none" />
+        <path d="M 54 70 C 54 66 66 66 66 70 C 66 76 54 76 54 70 Z" fill="#FF9F1C" stroke="#181615" stroke-width="2.5" />
+        <path d="M 30 88 C 44 84 58 86 60 90 C 62 86 76 84 90 88 L 88 108 C 76 104 62 106 60 109 C 58 106 44 104 32 108 Z" fill="#F472B6" stroke="#181615" stroke-width="3.5" stroke-linejoin="round" />
+      </g>
+      <text x="44" y="102" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#181615">Clause</text>
+    </g>
+
+    <!-- 3. Intern Slouch (Top Right) -->
+    <g id="persona-slouch" transform="translate(350, 48)">
+      <circle cx="44" cy="44" r="40" fill="#D1FAE5" />
+      <g transform="translate(8, 8) scale(0.6)">
+        <ellipse cx="22" cy="56" rx="13" ry="16" fill="#C4B5FD" stroke="#181615" stroke-width="3.6" transform="rotate(-15 22 56)" />
+        <ellipse cx="98" cy="56" rx="13" ry="16" fill="#C4B5FD" stroke="#181615" stroke-width="3.6" transform="rotate(15 98 56)" />
+        <path d="M 60 22 C 88 22 106 38 108 66 C 110 94 92 110 60 110 C 28 110 10 94 12 66 C 14 38 32 22 60 22 Z" fill="#18B87A" stroke="#181615" stroke-width="4.5" stroke-linejoin="round" />
+        <path d="M 38 28 C 42 16 78 14 84 26 C 96 24 108 34 104 46 C 100 56 88 48 82 32 Z" fill="#A7F3D0" stroke="#181615" stroke-width="3.6" stroke-linejoin="round" />
+        <circle cx="106" cy="48" r="7" fill="#FFFFFF" stroke="#181615" stroke-width="2.8" />
+        <g transform="translate(43, 58)">
+          <ellipse cx="0" cy="0" rx="16" ry="17" fill="#FFFFFF" stroke="#181615" stroke-width="3.5" />
+          <ellipse cx="0" cy="3" rx="10" ry="10" fill="#181615" />
+          <circle cx="-3" cy="0" r="3.5" fill="#FFFFFF" />
+          <path d="M -17 -1 Q 0 -6 17 -1 L 17 -18 L -17 -18 Z" fill="#18B87A" stroke="#181615" stroke-width="3.5" />
+        </g>
+        <g transform="translate(77, 58)">
+          <ellipse cx="0" cy="0" rx="16" ry="17" fill="#FFFFFF" stroke="#181615" stroke-width="3.5" />
+          <ellipse cx="0" cy="3" rx="10" ry="10" fill="#181615" />
+          <circle cx="-3" cy="0" r="3.5" fill="#FFFFFF" />
+          <path d="M -17 -1 Q 0 -6 17 -1 L 17 -18 L -17 -18 Z" fill="#18B87A" stroke="#181615" stroke-width="3.5" />
+        </g>
+        <path d="M 52 78 Q 62 84 72 76" stroke="#181615" stroke-width="3.6" stroke-linecap="round" fill="none" />
+        <rect x="52" y="86" width="16" height="18" rx="4" fill="#FFFFFF" stroke="#181615" stroke-width="2.8" />
+      </g>
+      <text x="44" y="102" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#181615">Slouch</text>
+    </g>
+
+    <!-- 4. Philosopher Dread (Bottom Left) -->
+    <g id="persona-dread" transform="translate(114, 166)">
+      <circle cx="44" cy="44" r="40" fill="#EDE9FE" />
+      <g transform="translate(8, 8) scale(0.6)">
+        <circle cx="28" cy="30" r="15" fill="#7C4DFF" stroke="#181615" stroke-width="3.8" />
+        <circle cx="28" cy="30" r="8" fill="#F472B6" />
+        <circle cx="92" cy="30" r="15" fill="#7C4DFF" stroke="#181615" stroke-width="3.8" />
+        <circle cx="92" cy="30" r="8" fill="#F472B6" />
+        <path d="M 60 22 C 88 22 106 38 108 66 C 110 94 92 110 60 110 C 28 110 10 94 12 66 C 14 38 32 22 60 22 Z" fill="#7C4DFF" stroke="#181615" stroke-width="4.5" stroke-linejoin="round" />
+        <ellipse cx="43" cy="56" rx="18" ry="22" fill="#FFFFFF" stroke="#181615" stroke-width="4" />
+        <ellipse cx="77" cy="56" rx="18" ry="22" fill="#FFFFFF" stroke="#181615" stroke-width="4" />
+        <ellipse cx="43" cy="56" rx="12" ry="15" fill="#181615" />
+        <ellipse cx="77" cy="56" rx="12" ry="15" fill="#181615" />
+        <circle cx="40" cy="50" r="4.5" fill="#FFFFFF" />
+        <circle cx="74" cy="50" r="4.5" fill="#FFFFFF" />
+        <path d="M 53 78 Q 57 74 60 78 Q 63 82 67 78" stroke="#181615" stroke-width="3.6" stroke-linecap="round" fill="none" />
+        <ellipse cx="26" cy="80" rx="6" ry="8" transform="rotate(25 26 80)" fill="#C4B5FD" stroke="#181615" stroke-width="2.8" />
+        <ellipse cx="94" cy="80" rx="6" ry="8" transform="rotate(-25 94 80)" fill="#C4B5FD" stroke="#181615" stroke-width="2.8" />
+      </g>
+      <text x="44" y="102" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#181615">Dread</text>
+    </g>
+
+    <!-- 5. Courier Relay (Bottom Right) -->
+    <g id="persona-relay" transform="translate(284, 166)">
+      <circle cx="44" cy="44" r="40" fill="#FEF9C3" />
+      <g transform="translate(8, 8) scale(0.6)">
+        <ellipse cx="20" cy="56" rx="14" ry="16" fill="#FDE047" stroke="#181615" stroke-width="3.6" transform="rotate(-20 20 56)" />
+        <ellipse cx="100" cy="56" rx="14" ry="16" fill="#FDE047" stroke="#181615" stroke-width="3.6" transform="rotate(20 100 56)" />
+        <path d="M 60 22 C 88 22 106 38 108 66 C 110 94 92 110 60 110 C 28 110 10 94 12 66 C 14 38 32 22 60 22 Z" fill="#FFC82C" stroke="#181615" stroke-width="4.5" stroke-linejoin="round" />
+        <path d="M 18 36 C 36 28 84 28 102 36" stroke="#181615" stroke-width="4.5" stroke-linecap="round" fill="none" />
+        <circle cx="44" cy="28" r="12" fill="#60A5FA" stroke="#181615" stroke-width="3.8" />
+        <circle cx="76" cy="28" r="12" fill="#60A5FA" stroke="#181615" stroke-width="3.8" />
+        <line x1="56" y1="28" x2="64" y2="28" stroke="#181615" stroke-width="3.8" stroke-linecap="round" />
+        <ellipse cx="43" cy="58" rx="16" ry="19" fill="#FFFFFF" stroke="#181615" stroke-width="3.6" />
+        <ellipse cx="77" cy="58" rx="16" ry="19" fill="#FFFFFF" stroke="#181615" stroke-width="3.6" />
+        <ellipse cx="43" cy="58" rx="10" ry="13" fill="#181615" />
+        <ellipse cx="77" cy="58" rx="10" ry="13" fill="#181615" />
+        <circle cx="40" cy="53" r="4" fill="#FFFFFF" />
+        <circle cx="74" cy="53" r="4" fill="#FFFFFF" />
+        <path d="M 54 74 Q 60 83 66 74" stroke="#181615" stroke-width="3.6" stroke-linecap="round" fill="#181615" />
+        <rect x="74" y="86" width="18" height="15" rx="3.5" transform="rotate(-12 74 86)" fill="#3B82F6" stroke="#181615" stroke-width="2.8" />
+      </g>
+      <text x="44" y="102" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700" fill="#181615">Relay</text>
+    </g>
+  </g>
+</svg>

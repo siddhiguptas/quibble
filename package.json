@@ -18,5 +18,8 @@
     "dev:server": "npm run dev -w @quibble/server",
     "dev:web": "npm run dev -w @quibble/web",
     "test": "npm run test -w @quibble/server"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
   }
 }
