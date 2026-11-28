@@ -21,7 +21,9 @@ import type {
   OsProofArtifactEvent,
   PersonaId,
   PrecedentEntry,
+  RunListResponse,
   SpriteLifecycleStatus,
+  SpriteTelemetry,
 } from "@quibble/shared";
 import { AnimatePresence, motion } from "framer-motion";
 import type {
@@ -42,6 +44,12 @@ import {
 } from "./ActCards.js";
 import { BureaucracyStage } from "./BureaucracyStage.js";
 import { HostageCard } from "./HostageCard.js";
+import {
+  ConnectorChainSectionView,
+  EnvProofSectionView,
+  HostageVaultSectionView,
+} from "./SectionFocusViews.js";
+import type { WorkspaceFocusSection } from "./Sidebar.js";
 
 const STARTER_CARDS = [
   {
@@ -109,6 +117,14 @@ export interface RunFeedProps {
   readonly apologySubmitting: boolean;
   readonly apologyRefusing: boolean;
   readonly showEnvProofFocus: boolean;
+  readonly activeSection: WorkspaceFocusSection;
+  readonly onSelectSection: (section: WorkspaceFocusSection) => void;
+  readonly runs: RunListResponse;
+  readonly onSelectRun: (runId: string) => void;
+  readonly sprites: readonly SpriteTelemetry[];
+  readonly auditingEnv: boolean;
+  readonly onRunEnvAudit: () => Promise<void>;
+  readonly onToggleSabotage: (hopId: HopId, enabled: boolean) => Promise<void>;
 }
 
 export function RunFeed({
@@ -141,6 +157,14 @@ export function RunFeed({
   apologySubmitting,
   apologyRefusing,
   showEnvProofFocus,
+  activeSection,
+  onSelectSection,
+  runs,
+  onSelectRun,
+  sprites,
+  auditingEnv,
+  onRunEnvAudit,
+  onToggleSabotage,
 }: RunFeedProps) {
   const [composerPrompt, setComposerPrompt] = useState("");
   const [composerEmail, setComposerEmail] = useState("");
@@ -179,6 +203,60 @@ export function RunFeed({
     await onStartRun(trimmed, composerEmail.trim() || undefined);
     setComposerPrompt("");
   };
+
+  if (activeSection === "chain") {
+    return (
+      <ConnectorChainSectionView
+        runId={runId}
+        promptText={promptText}
+        verdict={verdict}
+        hops={hops}
+        activeHopId={activeHopId}
+        reroutes={reroutes}
+        sabotageStates={sabotageStates}
+        precedentLookup={precedentLookup}
+        submittingRun={submittingRun}
+        onToggleSabotage={onToggleSabotage}
+        onRunPipelineDemo={() =>
+          onStartRun("Center a div", composerEmail.trim() || undefined)
+        }
+        onBackToCommittee={() => onSelectSection("committee")}
+      />
+    );
+  }
+
+  if (activeSection === "hostage") {
+    return (
+      <HostageVaultSectionView
+        activeRunId={runId}
+        activeHostage={hostage}
+        runs={runs}
+        submittingRun={submittingRun}
+        apologySubmitting={apologySubmitting}
+        apologyRefusing={apologyRefusing}
+        onSelectRunForTribunal={(id) => {
+          onSelectRun(id);
+          onSelectSection("committee");
+        }}
+        onTriggerDemoHostage={() =>
+          onStartRun("Hurry up and pick lunch", composerEmail.trim() || undefined)
+        }
+        onSubmitApology={onSubmitApology}
+        onRefuseApology={onRefuseApology}
+      />
+    );
+  }
+
+  if (activeSection === "env-proof") {
+    return (
+      <EnvProofSectionView
+        envProof={envProof}
+        sprites={sprites}
+        auditingEnv={auditingEnv}
+        onRunEnvAudit={onRunEnvAudit}
+      />
+    );
+  }
 
   if (!runId) {
     return (

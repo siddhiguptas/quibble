@@ -164,6 +164,7 @@ export function WorkspacePage() {
       try {
         const created = await createRun({ prompt, email });
         liveRunIdsRef.current.add(created.runId);
+        setActiveSection("committee");
         setRawEvents([
           {
             type: "run:state",
@@ -272,6 +273,25 @@ export function WorkspacePage() {
       setInspectorTab("fleet");
     }
   };
+
+  const handleSelectRun = (runId: string): void => {
+    const item = runs.runs.find((r) => r.runId === runId);
+    setRawEvents([]);
+    setFallbackSummary(null);
+    setIsHistoricalTerminal(Boolean(item && TERMINAL_PHASES.has(item.phase)));
+    setActiveRunId(runId);
+    setActiveSection("committee");
+    navigate(`/app?run=${encodeURIComponent(runId)}`);
+  };
+
+  const sectionHeaderTitle =
+    activeSection === "chain"
+      ? "Connector Chain"
+      : activeSection === "hostage"
+        ? "Hostage Vault"
+        : activeSection === "env-proof"
+          ? "Zero-Secret Proof"
+          : "Committee Chamber";
 
   const handleHurryUp = async (): Promise<void> => {
     if (!activeRunId || hurrySending) {
@@ -404,14 +424,7 @@ export function WorkspacePage() {
         onSelectSection={handleSelectSection}
         runs={runs}
         activeRunId={activeRunId}
-        onSelectRun={(runId) => {
-          const item = runs.runs.find((r) => r.runId === runId);
-          setRawEvents([]);
-          setFallbackSummary(null);
-          setIsHistoricalTerminal(Boolean(item && TERMINAL_PHASES.has(item.phase)));
-          setActiveRunId(runId);
-          navigate(`/app?run=${encodeURIComponent(runId)}`);
-        }}
+        onSelectRun={handleSelectRun}
         readySpritesCount={sprites.length || 5}
         executionModeLabel={executionModeLabel}
       />
@@ -437,7 +450,7 @@ export function WorkspacePage() {
                 aria-hidden="true"
               />
               <span className="text-xs font-extrabold tracking-tight text-[var(--quibble-ink)] whitespace-nowrap">
-                Committee Chamber
+                {sectionHeaderTitle}
               </span>
               <span className="hidden sm:inline-block text-[10px] font-mono-code font-bold text-[#6B7914] dark:text-[#CCFF00] whitespace-nowrap">
                 v1
@@ -615,6 +628,14 @@ export function WorkspacePage() {
           apologySubmitting={apologySubmitting}
           apologyRefusing={apologyRefusing}
           showEnvProofFocus={activeSection === "env-proof"}
+          activeSection={activeSection}
+          onSelectSection={handleSelectSection}
+          runs={runs}
+          onSelectRun={handleSelectRun}
+          sprites={sprites}
+          auditingEnv={auditingEnv}
+          onRunEnvAudit={handleRunEnvAudit}
+          onToggleSabotage={handleToggleSabotage}
         />
       </main>
 

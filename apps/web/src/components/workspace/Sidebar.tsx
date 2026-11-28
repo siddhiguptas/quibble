@@ -87,15 +87,30 @@ export function Sidebar({
   readySpritesCount,
   executionModeLabel,
 }: SidebarProps) {
+  const hostageCount = runs.runs.filter(
+    (r) => r.hostageStatus === "locked" || r.hostageStatus === "apology_rejected",
+  ).length;
+  const vaultedCount = runs.runs.filter(
+    (r) => r.hostageStatus !== "none" || r.impatienceDetected,
+  ).length;
+
   const navItems: ReadonlyArray<{
     readonly id: WorkspaceFocusSection;
     readonly label: string;
     readonly icon: typeof ChatCircleDots;
+    readonly pill?: string;
+    readonly pillUrgent?: boolean;
   }> = [
     { id: "committee", label: "Committee Room", icon: ChatCircleDots },
-    { id: "chain", label: "Connector Chain", icon: LinkIcon },
-    { id: "hostage", label: "Hostage Vault", icon: LockSimple },
-    { id: "env-proof", label: "Zero-Secret Proof", icon: ShieldCheck },
+    { id: "chain", label: "Connector Chain", icon: LinkIcon, pill: "8 hops" },
+    {
+      id: "hostage",
+      label: "Hostage Vault",
+      icon: LockSimple,
+      pill: hostageCount > 0 ? `${hostageCount} locked` : vaultedCount > 0 ? `${vaultedCount}` : undefined,
+      pillUrgent: hostageCount > 0,
+    },
+    { id: "env-proof", label: "Zero-Secret Proof", icon: ShieldCheck, pill: "0 keys" },
   ];
 
   const renderRunGroup = (title: string, items: readonly RunListItem[]) => {
@@ -245,7 +260,18 @@ export function Sidebar({
                     className={isSelected ? "text-[#7A8718] dark:text-[#CCFF00]" : ""}
                     aria-hidden="true"
                   />
-                  <span>{item.label}</span>
+                  <span className="flex-1 text-left truncate">{item.label}</span>
+                  {item.pill && (
+                    <span
+                      className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-mono-code font-bold ${
+                        item.pillUrgent
+                          ? "bg-rose-600 text-white"
+                          : "bg-[var(--quibble-canvas)] border border-[var(--quibble-border)] text-[var(--quibble-muted)]"
+                      }`}
+                    >
+                      {item.pill}
+                    </span>
+                  )}
                 </button>
               );
             })}
