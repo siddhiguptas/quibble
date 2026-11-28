@@ -3,9 +3,11 @@ import {
   FastForward,
   HourglassHigh,
   List,
+  Moon,
   Play,
   SkipForward,
   SlidersHorizontal,
+  Sun,
 } from "@phosphor-icons/react";
 import type {
   CommitteePhase,
@@ -27,6 +29,7 @@ import {
   Sidebar,
   type WorkspaceFocusSection,
 } from "../components/workspace/Sidebar.js";
+import { useTheme } from "../context/ThemeContext.js";
 import { useChoreographedTimeline } from "../hooks/useChoreographedTimeline.js";
 import {
   connectRunStream,
@@ -72,6 +75,9 @@ const TERMINAL_PHASES = new Set<CommitteePhase>([
 
 export function WorkspacePage() {
   const { params, navigate } = useRouter();
+  const { theme, toggleTheme } = useTheme();
+  const isLight = theme === "light";
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(true);
@@ -380,7 +386,13 @@ export function WorkspacePage() {
       : "local-isolated";
 
   return (
-    <div className="flex h-dvh w-full gap-3 overflow-hidden bg-[var(--quibble-canvas)] p-3">
+    <div
+      className={`flex h-dvh w-full gap-3 overflow-hidden p-3 transition-colors duration-250 ${
+        isLight
+          ? "bg-[#F7F4EB] text-[#181615]"
+          : "bg-[#08080A] bg-grid-cyber text-[#F4F4F6]"
+      }`}
+    >
       {/* Left Sidebar */}
       <Sidebar
         open={sidebarOpen}
@@ -406,9 +418,10 @@ export function WorkspacePage() {
 
       {/* Center Main Canvas */}
       <main className="flex min-w-0 flex-1 flex-col quibble-panel overflow-hidden">
-        {/* Top Minimal Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--quibble-border)] px-4 py-2.5">
-          <div className="flex items-center gap-2">
+        {/* Clean Single-Row Designer Top Bar */}
+        <header className="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-[var(--quibble-border)] px-3.5 sm:px-5">
+          {/* Left: Chamber Identity + Compact Live Telemetry */}
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
@@ -417,15 +430,38 @@ export function WorkspacePage() {
             >
               <List size={18} aria-hidden="true" />
             </button>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] px-3 py-1 text-xs font-semibold">
-              <span>quibble Committee v1</span>
+
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] px-3 py-1">
+              <span
+                className="h-2 w-2 shrink-0 rounded-full bg-[#8F9E1E] dark:bg-[#CCFF00] pulse-mint"
+                aria-hidden="true"
+              />
+              <span className="text-xs font-extrabold tracking-tight text-[var(--quibble-ink)] whitespace-nowrap">
+                Committee Chamber
+              </span>
+              <span className="hidden sm:inline-block text-[10px] font-mono-code font-bold text-[#6B7914] dark:text-[#CCFF00] whitespace-nowrap">
+                v1
+              </span>
             </div>
 
+            {activeRunId && (
+              <div className="hidden 2xl:inline-flex items-center gap-1.5 rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-canvas)] px-3 py-1 text-[11px] font-mono-code text-[var(--quibble-muted)] whitespace-nowrap">
+                <span>1 call refused -&gt; {spriteCount} Sprites</span>
+                <span>·</span>
+                <span>{hopCount}/8 hops</span>
+                <span>·</span>
+                <span>{wastedSeconds}s wasted</span>
+              </div>
+            )}
+          </div>
+
+          {/* Right: Segmented Speed Controls + Hurry Up + Theme Toggle + Inspector */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {activeRunId && (
               <div
                 role="group"
                 aria-label="Playback pacing controls"
-                className="inline-flex items-center rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-canvas)] p-0.5 text-[11px]"
+                className="inline-flex items-center rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] p-0.5 text-[11px] font-mono-code"
               >
                 <button
                   type="button"
@@ -439,13 +475,14 @@ export function WorkspacePage() {
                       timeline.setSpeed("1x");
                     }
                   }}
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium transition-colors cursor-pointer ${
+                  title="1x Drama pace"
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     timeline.speed === "1x" && timeline.isPlaying
-                      ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-2xs"
+                      ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-xs border border-[var(--quibble-border)]"
                       : "text-[var(--quibble-muted)] hover:text-[var(--quibble-ink)]"
                   }`}
                 >
-                  <span>1x (Drama)</span>
+                  <span>1x</span>
                 </button>
                 <button
                   type="button"
@@ -459,9 +496,10 @@ export function WorkspacePage() {
                       timeline.setSpeed("2x");
                     }
                   }}
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium transition-colors cursor-pointer ${
+                  title="2x Fast pace"
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     timeline.speed === "2x" && timeline.isPlaying
-                      ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-2xs"
+                      ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-xs border border-[var(--quibble-border)]"
                       : "text-[var(--quibble-muted)] hover:text-[var(--quibble-ink)]"
                   }`}
                 >
@@ -471,14 +509,15 @@ export function WorkspacePage() {
                 <button
                   type="button"
                   onClick={() => timeline.skipToEnd()}
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium transition-colors cursor-pointer ${
+                  title="Skip to end"
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     timeline.speed === "instant"
-                      ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-2xs"
+                      ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-xs border border-[var(--quibble-border)]"
                       : "text-[var(--quibble-muted)] hover:text-[var(--quibble-ink)]"
                   }`}
                 >
                   <SkipForward size={11} weight="bold" aria-hidden="true" />
-                  <span>Skip to end</span>
+                  <span className="hidden sm:inline">Skip</span>
                 </button>
               </div>
             )}
@@ -487,19 +526,12 @@ export function WorkspacePage() {
               <button
                 type="button"
                 onClick={() => timeline.replayDrama("1x")}
-                className="inline-flex items-center gap-1 rounded-full border border-[#2563EB]/25 bg-[var(--quibble-periwinkle)]/55 px-2.5 py-1 text-[11px] font-semibold text-[#1E3A8A] hover:bg-[var(--quibble-periwinkle)]/85 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full bg-[#8F9E1E] text-white hover:bg-[#7A8718] dark:bg-[#CCFF00] dark:text-[#08080A] dark:hover:bg-[#b8e600] px-2.5 sm:px-3 py-1.5 text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer"
               >
                 <Play size={11} weight="fill" aria-hidden="true" />
-                <span>Replay Drama</span>
+                <span className="hidden sm:inline">Replay</span>
               </button>
             )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="hidden xl:inline-flex items-center rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] px-3 py-1 text-[11px] font-mono-code text-[var(--quibble-muted)]">
-              1 call refused -&gt; {spriteCount} Sprites · {hopCount}/8 hops ·{" "}
-              {wastedSeconds}s wasted
-            </span>
 
             {activeRunId &&
               effectivePhase !== "hostage_locked" &&
@@ -510,21 +542,44 @@ export function WorkspacePage() {
                   type="button"
                   onClick={() => void handleHurryUp()}
                   disabled={hurrySending}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#be123c]/25 bg-[var(--quibble-blush)]/65 px-3 py-1 text-xs font-semibold text-[#9f1239] hover:bg-[var(--quibble-blush)] disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 sm:px-3 py-1.5 text-[11px] font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 disabled:opacity-50 whitespace-nowrap transition-colors cursor-pointer"
                 >
                   <HourglassHigh size={13} weight="bold" aria-hidden="true" />
                   <span>{hurrySending ? "Offending..." : "Hurry up"}</span>
                 </button>
               )}
 
+            {/* Theme Toggle matching Landing Navbar */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle Light/Dark Mode"
+              title={`Switch to ${isLight ? "Dark" : "Light"} Mode`}
+              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all active:scale-95 cursor-pointer ${
+                isLight
+                  ? "bg-white text-[#181615] border-black/10 hover:border-black/25 shadow-2xs"
+                  : "bg-[#18181D] text-[#CCFF00] border-white/10 hover:border-[#CCFF00]/40"
+              }`}
+            >
+              {isLight ? (
+                <Moon weight="bold" className="w-3.5 h-3.5 text-[#7A8718]" />
+              ) : (
+                <Sun weight="bold" className="w-3.5 h-3.5 text-[#CCFF00]" />
+              )}
+            </button>
+
             <button
               type="button"
               onClick={() => setInspectorOpen((prev) => !prev)}
               aria-label="Toggle live inspector drawer"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] px-3 py-1 text-xs font-medium hover:bg-[var(--quibble-canvas)] cursor-pointer"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                inspectorOpen
+                  ? "border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] text-[var(--quibble-ink)] dark:border-[#CCFF00]/35"
+                  : "border-[var(--quibble-border)] bg-[var(--quibble-ivory)] text-[var(--quibble-muted)] hover:text-[var(--quibble-ink)]"
+              }`}
             >
-              <SlidersHorizontal size={14} weight="duotone" aria-hidden="true" />
-              <span>Inspector</span>
+              <SlidersHorizontal size={13} weight="duotone" aria-hidden="true" />
+              <span className="hidden md:inline">Inspector</span>
             </button>
           </div>
         </header>

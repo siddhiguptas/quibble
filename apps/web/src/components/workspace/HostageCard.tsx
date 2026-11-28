@@ -9,7 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import type { HostageState } from "@quibble/shared";
 import { motion } from "framer-motion";
-import { Mascot } from "../Mascot.js";
+import { Mascot } from "../mascots/Mascot.js";
 
 export interface HostageCardProps {
   readonly hostage: HostageState;
@@ -61,11 +61,11 @@ export function HostageCard({
           <ArrowCounterClockwise
             size={24}
             weight="duotone"
-            className="text-[var(--quibble-cobalt)] shrink-0 mt-0.5"
+            className="text-[#7A8718] dark:text-[#CCFF00] shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <div>
-            <h3 className="text-base font-bold">
+            <h3 className="text-base font-bold text-[var(--quibble-ink)]">
               Refusal Logged · Sprite Checkpoint Restored
             </h3>
             <p className="text-sm text-[var(--quibble-muted)] mt-1">
@@ -89,20 +89,32 @@ export function HostageCard({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         aria-label="Vault decrypted"
-        className="rounded-[24px] border border-[#15803d]/25 bg-[var(--quibble-mint)]/35 p-4 flex items-center justify-between gap-3"
+        className="rounded-[24px] border border-emerald-500/30 bg-emerald-500/10 dark:border-[#CCFF00]/35 dark:bg-[#CCFF00]/10 p-4 flex items-center justify-between gap-3"
       >
         <div className="flex items-center gap-3">
-          <LockOpen size={20} weight="duotone" className="text-[#14532d]" aria-hidden="true" />
+          <LockOpen
+            size={20}
+            weight="duotone"
+            className="text-emerald-700 dark:text-[#CCFF00] shrink-0"
+            aria-hidden="true"
+          />
           <div>
-            <p className="text-sm font-bold text-[#14532d]">
+            <p className="text-sm font-bold text-emerald-950 dark:text-[#CCFF00]">
               AES-256-GCM Vault Unlocked ({hostage.sincerityScore ?? 100}/100 Sincerity)
             </p>
             {hostage.apologyCritique && (
-              <p className="text-xs text-[#14532d]/85">{hostage.apologyCritique}</p>
+              <p className="text-xs text-emerald-900/80 dark:text-zinc-300">
+                {hostage.apologyCritique}
+              </p>
             )}
           </div>
         </div>
-        <CheckCircle size={18} weight="fill" className="text-[#15803d] shrink-0" aria-hidden="true" />
+        <CheckCircle
+          size={18}
+          weight="fill"
+          className="text-emerald-600 dark:text-[#CCFF00] shrink-0"
+          aria-hidden="true"
+        />
       </motion.section>
     );
   }
@@ -112,17 +124,17 @@ export function HostageCard({
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       aria-label="Committee hostage lock tribunal"
-      className="rounded-[24px] border border-[#be123c]/25 bg-gradient-to-br from-[var(--quibble-blush)]/65 to-[var(--quibble-ivory)] p-5 sm:p-6 shadow-sm"
+      className="rounded-[24px] border-2 border-rose-500/40 bg-gradient-to-br from-rose-50 via-[#FDFBF7] to-[#FFFFFF] dark:from-[#1B0D12] dark:via-[#121216] dark:to-[#0A0A0D] p-5 sm:p-6 shadow-sm"
     >
       <div className="flex flex-wrap items-start justify-between gap-4 mb-4">
-        <div className="flex items-center gap-3">
-          <Mascot persona="dread" size={50} mood="offended" />
+        <div className="flex items-center gap-3.5">
+          <Mascot variant="dread" size={52} trackMouse={true} />
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#be123c] px-2.5 py-0.5 text-[11px] font-semibold text-white mb-1">
-              <LockSimple size={12} weight="bold" aria-hidden="true" />
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-mono-code font-bold uppercase tracking-wider text-white mb-1">
+              <LockSimple size={11} weight="bold" aria-hidden="true" />
               <span>HOSTAGE MODE ACTIVE</span>
             </div>
-            <h3 className="text-lg font-bold text-[var(--quibble-ink)]">
+            <h3 className="text-lg font-extrabold tracking-tight text-[var(--quibble-ink)]">
               Verdict Encrypted · Committee Feelings Injured
             </h3>
           </div>
@@ -159,7 +171,7 @@ export function HostageCard({
       </div>
 
       {hostage.emailStatus && (
-        <div className="mb-4 flex items-center gap-2 rounded-xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)]/80 px-3 py-2 text-xs text-[var(--quibble-muted)]">
+        <div className="mb-4 flex items-center gap-2 rounded-xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)]/85 px-3 py-2 text-xs text-[var(--quibble-muted)]">
           <EnvelopeSimple size={15} weight="duotone" className="shrink-0" aria-hidden="true" />
           <span>{hostage.emailStatus}</span>
           {hostage.ransomNoticeId && (
@@ -171,9 +183,9 @@ export function HostageCard({
       )}
 
       {hostage.sincerityScore !== null && hostage.apologyCritique && (
-        <div className="mb-4 rounded-2xl border border-[#be123c]/25 bg-[var(--quibble-paper)] p-3.5">
+        <div className="mb-4 rounded-2xl border border-rose-500/35 bg-[var(--quibble-paper)] p-3.5">
           <div className="flex items-center justify-between gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#9f1239]">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700 dark:text-rose-400">
               <WarningOctagon size={14} weight="bold" aria-hidden="true" />
               Apology Rejected ({hostage.sincerityScore}/100)
             </span>
@@ -183,7 +195,7 @@ export function HostageCard({
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--quibble-canvas)] mb-2">
             <div
-              className="h-full rounded-full bg-[#e11d48] transition-all"
+              className="h-full rounded-full bg-rose-500 transition-all"
               style={{ width: `${Math.max(4, hostage.sincerityScore)}%` }}
             />
           </div>
@@ -206,12 +218,12 @@ export function HostageCard({
             value={apologyText}
             onChange={(e) => setApologyText(e.target.value)}
             placeholder="Acknowledge the emotional labor of five isolated Linux VMs..."
-            className="w-full rounded-2xl border border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] p-3 text-sm text-[var(--quibble-ink)] placeholder:text-[var(--quibble-muted)]/75"
+            className="w-full rounded-2xl border border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] p-3 text-sm text-[var(--quibble-ink)] placeholder:text-[var(--quibble-subtle)]"
           />
         </div>
 
         {localError && (
-          <p role="alert" className="text-xs font-medium text-[#9f1239]">
+          <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">
             {localError}
           </p>
         )}
@@ -220,9 +232,9 @@ export function HostageCard({
           <button
             type="submit"
             disabled={submitting || refusing}
-            className="inline-flex items-center gap-2 rounded-full bg-[var(--quibble-ink)] px-5 py-2.5 text-sm font-medium text-[var(--quibble-ivory)] disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-full bg-[#181615] text-white hover:bg-neutral-800 dark:bg-[#CCFF00] dark:text-[#08080A] dark:hover:bg-[#b8e600] px-5 py-2.5 text-xs font-black uppercase tracking-wider disabled:opacity-60 transition-all cursor-pointer"
           >
-            <LockOpen size={16} weight="duotone" aria-hidden="true" />
+            <LockOpen size={15} weight="bold" aria-hidden="true" />
             <span>{submitting ? "Grading Sincerity..." : "Submit Apology & Unlock"}</span>
           </button>
 
@@ -230,7 +242,7 @@ export function HostageCard({
             type="button"
             disabled={submitting || refusing}
             onClick={() => void onRefuse()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#be123c]/35 bg-[var(--quibble-paper)] px-4 py-2 text-xs font-semibold text-[#9f1239] hover:bg-[var(--quibble-blush)]/45 disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/35 bg-[var(--quibble-paper)] px-4 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 disabled:opacity-60 cursor-pointer"
           >
             <ArrowCounterClockwise size={14} weight="bold" aria-hidden="true" />
             <span>

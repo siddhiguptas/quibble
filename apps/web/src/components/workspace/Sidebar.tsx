@@ -10,7 +10,7 @@ import {
   WarningOctagon,
 } from "@phosphor-icons/react";
 import type { RunListItem, RunListResponse } from "@quibble/shared";
-import { Mascot } from "../Mascot.js";
+import { Mascot } from "../mascots/Mascot.js";
 import { RouterLink } from "../../lib/router.js";
 
 export type WorkspaceFocusSection =
@@ -37,21 +37,30 @@ export interface SidebarProps {
 function RunStatusIndicator({ item }: { readonly item: RunListItem }) {
   if (item.phase === "hostage_locked" || item.hostageStatus === "apology_rejected") {
     return (
-      <span className="inline-flex items-center gap-1 shrink-0 text-[#b4234c]" title="Hostage locked">
+      <span
+        className="inline-flex items-center gap-1 shrink-0 text-[#b4234c] dark:text-rose-400"
+        title="Hostage locked"
+      >
         <LockSimple size={13} weight="bold" aria-hidden="true" />
       </span>
     );
   }
   if (item.phase === "completed") {
     return (
-      <span className="inline-flex items-center gap-1 shrink-0 text-[#15803d]" title="Completed">
+      <span
+        className="inline-flex items-center gap-1 shrink-0 text-[#6B7914] dark:text-[#CCFF00]"
+        title="Completed"
+      >
         <CheckCircle size={13} weight="fill" aria-hidden="true" />
       </span>
     );
   }
   if (item.phase === "failed" || item.phase === "restored") {
     return (
-      <span className="inline-flex items-center gap-1 shrink-0 text-[var(--quibble-muted)]" title={item.phase}>
+      <span
+        className="inline-flex items-center gap-1 shrink-0 text-[var(--quibble-muted)]"
+        title={item.phase}
+      >
         <WarningOctagon size={13} weight="bold" aria-hidden="true" />
       </span>
     );
@@ -111,8 +120,8 @@ export function Sidebar({
                   }}
                   className={`w-full flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${
                     active
-                      ? "bg-[var(--quibble-paper)] font-semibold text-[var(--quibble-ink)] border border-[var(--quibble-border)] shadow-xs"
-                      : "text-[var(--quibble-muted)] hover:bg-[var(--quibble-paper)]/70 hover:text-[var(--quibble-ink)]"
+                      ? "bg-[var(--quibble-paper)] font-semibold text-[var(--quibble-ink)] border border-[var(--quibble-border-strong)] dark:border-[#CCFF00]/35 shadow-xs"
+                      : "text-[var(--quibble-muted)] hover:bg-[var(--quibble-paper)]/70 hover:text-[var(--quibble-ink)] border border-transparent"
                   }`}
                 >
                   <span className="truncate">{item.prompt}</span>
@@ -134,7 +143,7 @@ export function Sidebar({
             type="button"
             onClick={onToggleCollapse}
             aria-label="Expand sidebar"
-            className="rounded-xl p-2 hover:bg-[var(--quibble-paper)] cursor-pointer"
+            className="rounded-xl p-2 text-[var(--quibble-muted)] hover:text-[var(--quibble-ink)] hover:bg-[var(--quibble-paper)] cursor-pointer"
           >
             <SidebarSimple size={18} weight="duotone" aria-hidden="true" />
           </button>
@@ -142,7 +151,7 @@ export function Sidebar({
             type="button"
             onClick={onNewCommittee}
             aria-label="New committee session"
-            className="rounded-full bg-[var(--quibble-ink)] p-2.5 text-[var(--quibble-ivory)] cursor-pointer"
+            className="rounded-full bg-[#181615] p-2.5 text-white dark:bg-[#CCFF00] dark:text-[#08080A] shadow-xs cursor-pointer"
           >
             <Plus size={16} weight="bold" aria-hidden="true" />
           </button>
@@ -162,23 +171,28 @@ export function Sidebar({
     <>
       {open && (
         <div
-          className="fixed inset-0 z-30 bg-black/20 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-[1px] lg:hidden"
           onClick={onCloseMobile}
           aria-hidden="true"
         />
       )}
       <aside
         aria-label="Workspace navigation"
-        className={`fixed inset-y-3 left-3 z-40 flex w-[260px] shrink-0 flex-col justify-between quibble-ivory-panel p-3.5 transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-3 left-3 z-40 flex w-[262px] shrink-0 flex-col justify-between quibble-ivory-panel p-3.5 transition-transform lg:static lg:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-[115%]"
         }`}
       >
         <div className="flex flex-col min-h-0 flex-1">
-          {/* Brand Row */}
+          {/* Brand Row matching Landing Navbar */}
           <div className="flex items-center justify-between gap-2 px-1 pb-3">
-            <RouterLink to="/" className="flex items-center gap-2 no-underline text-inherit">
-              <Mascot persona="quibble" size={28} />
-              <span className="text-lg font-extrabold tracking-tight">quibble</span>
+            <RouterLink to="/" className="flex items-center gap-2 no-underline text-inherit group">
+              <Mascot variant="quibble" size={30} trackMouse={true} />
+              <span className="text-lg font-extrabold tracking-[-0.04em] text-[var(--quibble-ink)]">
+                quibble
+              </span>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-mono-code font-black uppercase tracking-wider bg-[#8F9E1E] text-white dark:bg-[#CCFF00] dark:text-[#08080A]">
+                FLY.IO
+              </span>
             </RouterLink>
             <button
               type="button"
@@ -193,16 +207,16 @@ export function Sidebar({
             </button>
           </div>
 
-          {/* Primary Action Pill */}
+          {/* Primary Action Pill matching Landing Hero CTA */}
           <button
             type="button"
             onClick={() => {
               onNewCommittee();
               onCloseMobile();
             }}
-            className="mb-4 flex w-full items-center justify-center gap-2 rounded-full bg-[var(--quibble-ink)] px-4 py-2.5 text-sm font-medium text-[var(--quibble-ivory)] shadow-sm transition-transform hover:-translate-y-0.5 cursor-pointer"
+            className="mb-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#181615] text-white hover:bg-neutral-800 dark:bg-[#CCFF00] dark:text-[#08080A] dark:hover:bg-[#b8e600] px-4 py-2.5 text-xs font-black uppercase tracking-wider shadow-sm dark:shadow-[0_0_18px_rgba(204,255,0,0.28)] transition-all active:scale-95 cursor-pointer"
           >
-            <Plus size={16} weight="bold" aria-hidden="true" />
+            <Plus size={15} weight="bold" aria-hidden="true" />
             <span>New Committee</span>
           </button>
 
@@ -219,23 +233,28 @@ export function Sidebar({
                     onSelectSection(item.id);
                     onCloseMobile();
                   }}
-                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors cursor-pointer ${
+                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                     isSelected
-                      ? "bg-[var(--quibble-paper)] font-semibold text-[var(--quibble-ink)] border border-[var(--quibble-border)]"
-                      : "text-[var(--quibble-muted)] hover:bg-[var(--quibble-paper)]/65 hover:text-[var(--quibble-ink)]"
+                      ? "bg-[var(--quibble-paper)] font-bold text-[var(--quibble-ink)] border border-[var(--quibble-border-strong)] dark:border-[#CCFF00]/35"
+                      : "text-[var(--quibble-muted)] hover:bg-[var(--quibble-paper)]/65 hover:text-[var(--quibble-ink)] border border-transparent"
                   }`}
                 >
-                  <Icon size={17} weight="duotone" aria-hidden="true" />
+                  <Icon
+                    size={16}
+                    weight="duotone"
+                    className={isSelected ? "text-[#7A8718] dark:text-[#CCFF00]" : ""}
+                    aria-hidden="true"
+                  />
                   <span>{item.label}</span>
                 </button>
               );
             })}
             <RouterLink
               to="/"
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-[var(--quibble-muted)] hover:bg-[var(--quibble-paper)]/65 hover:text-[var(--quibble-ink)] no-underline"
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--quibble-muted)] hover:bg-[var(--quibble-paper)]/65 hover:text-[var(--quibble-ink)] no-underline"
             >
-              <ArrowLeft size={17} weight="duotone" aria-hidden="true" />
-              <span>Landing Page</span>
+              <ArrowLeft size={16} weight="duotone" aria-hidden="true" />
+              <span>Back to Landing</span>
             </RouterLink>
           </nav>
 
@@ -256,8 +275,11 @@ export function Sidebar({
 
         {/* Bottom Fleet Status Footer */}
         <div className="mt-3 rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)] p-3">
-          <div className="flex items-center gap-2 text-xs font-semibold">
-            <span className="h-2 w-2 rounded-full bg-[#15803d] pulse-mint" aria-hidden="true" />
+          <div className="flex items-center gap-2 text-xs font-bold text-[var(--quibble-ink)]">
+            <span
+              className="h-2 w-2 rounded-full bg-[#8F9E1E] dark:bg-[#CCFF00] pulse-mint"
+              aria-hidden="true"
+            />
             <span>{readySpritesCount} Sprites Ready</span>
           </div>
           <p className="mt-0.5 text-[11px] font-mono-code text-[var(--quibble-muted)]">

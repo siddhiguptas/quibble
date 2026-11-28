@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { MotionConfig } from "framer-motion";
+import { ThemeProvider } from "./context/ThemeContext.js";
 import { RouterProvider, useRouter } from "./lib/router.js";
 
 const LandingPage = lazy(async () => {
@@ -33,10 +34,12 @@ function AppRoutes() {
 
 export function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <RouterProvider>
-        <AppRoutes />
-      </RouterProvider>
-    </MotionConfig>
+    <ThemeProvider>
+      <MotionConfig reducedMotion="user">
+        <RouterProvider>
+          <AppRoutes />
+        </RouterProvider>
+      </MotionConfig>
+    </ThemeProvider>
   );
 }

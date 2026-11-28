@@ -32,7 +32,7 @@ import {
 } from "@quibble/shared";
 import { motion } from "framer-motion";
 import type { TimelineRerouteNotice } from "../../hooks/useChoreographedTimeline.js";
-import { Mascot } from "../Mascot.js";
+import { Mascot } from "../mascots/Mascot.js";
 
 const PERSONA_CARD_THEMES: Readonly<
   Record<
@@ -45,35 +45,45 @@ const PERSONA_CARD_THEMES: Readonly<
   >
 > = {
   quibble: {
-    cardClass: "border-[#2563EB]/20 bg-[#EEF4FF]/65",
-    badgeClass: "bg-[#DBEAFE] text-[#1E40AF] border-[#2563EB]/15",
+    cardClass:
+      "border-[#3B6CF6]/22 bg-[#EEF4FF]/70 dark:border-blue-500/30 dark:bg-[#0D1426]/90",
+    badgeClass:
+      "bg-[#DBEAFE] text-[#1E40AF] border-[#2563EB]/20 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-400/30",
     accentLabel: "Chair",
   },
   clause: {
-    cardClass: "border-[#D97706]/22 bg-[#FFF8E1]/85",
-    badgeClass: "bg-[#FEF3C7] text-[#92400E] border-[#D97706]/20",
+    cardClass:
+      "border-[#D97706]/22 bg-[#FFF8E1]/85 dark:border-amber-400/30 dark:bg-[#19150A]/90",
+    badgeClass:
+      "bg-[#FEF3C7] text-[#92400E] border-[#D97706]/20 dark:bg-amber-400/20 dark:text-amber-300 dark:border-amber-400/30",
     accentLabel: "Compliance",
   },
   slouch: {
-    cardClass: "border-[#059669]/20 bg-[#ECFDF5]/80",
-    badgeClass: "bg-[#D1FAE5] text-[#065F46] border-[#059669]/20",
+    cardClass:
+      "border-[#059669]/22 bg-[#ECFDF5]/80 dark:border-[#2AD17E]/30 dark:bg-[#0B1912]/90",
+    badgeClass:
+      "bg-[#D1FAE5] text-[#065F46] border-[#059669]/20 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-400/30",
     accentLabel: "Intern",
   },
   dread: {
-    cardClass: "border-[#7C4DFF]/22 bg-[#F5F0FF]/85",
-    badgeClass: "bg-[#EDE9FE] text-[#5B21B6] border-[#7C4DFF]/20",
+    cardClass:
+      "border-[#7C4DFF]/22 bg-[#F5F0FF]/85 dark:border-purple-500/30 dark:bg-[#150E22]/90",
+    badgeClass:
+      "bg-[#EDE9FE] text-[#5B21B6] border-[#7C4DFF]/20 dark:bg-purple-500/20 dark:text-purple-300 dark:border-purple-400/30",
     accentLabel: "Philosophy",
   },
   relay: {
-    cardClass: "border-[#EA580C]/20 bg-[#FFF3EB]/85",
-    badgeClass: "bg-[#FFEDD5] text-[#9A3412] border-[#EA580C]/20",
+    cardClass:
+      "border-[#EC4899]/22 bg-[#FDF2F8]/85 dark:border-pink-500/30 dark:bg-[#1D0F18]/90",
+    badgeClass:
+      "bg-[#FCE7F3] text-[#9D174D] border-[#EC4899]/20 dark:bg-pink-500/20 dark:text-pink-300 dark:border-pink-400/30",
     accentLabel: "Courier",
   },
 };
 
 export function ActDivider({
   title,
-  accentClass = "bg-[var(--quibble-ivory)] text-[var(--quibble-muted)]",
+  accentClass = "bg-[var(--quibble-ivory)] text-[var(--quibble-muted)] border-[var(--quibble-border)]",
 }: {
   readonly title: string;
   readonly accentClass?: string;
@@ -82,7 +92,7 @@ export function ActDivider({
     <div className="relative flex items-center py-1" role="separator">
       <div className="h-px flex-1 bg-[var(--quibble-border-strong)]" />
       <span
-        className={`mx-3 inline-flex items-center rounded-full border border-[var(--quibble-border)] px-3 py-0.5 text-[10px] font-mono-code font-semibold uppercase tracking-widest ${accentClass}`}
+        className={`mx-3 inline-flex items-center rounded-full border px-3 py-0.5 text-[10px] font-mono-code font-semibold uppercase tracking-widest ${accentClass}`}
       >
         {title}
       </span>
@@ -105,17 +115,17 @@ export function DraftingTypingBubble({
       animate={{ opacity: 1, y: 0 }}
       className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${theme.cardClass}`}
     >
-      <Mascot persona={persona} size={36} mood="speaking" />
+      <Mascot variant={persona} size={36} trackMouse={false} />
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold text-[var(--quibble-ink)]">{label}</p>
         <div className="mt-1 flex items-center gap-1" aria-hidden="true">
-          <span className="h-1.5 w-1.5 rounded-full bg-[var(--quibble-cobalt)] animate-bounce" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[#8F9E1E] dark:bg-[#CCFF00] animate-bounce" />
           <span
-            className="h-1.5 w-1.5 rounded-full bg-[var(--quibble-cobalt)] animate-bounce"
+            className="h-1.5 w-1.5 rounded-full bg-[#8F9E1E] dark:bg-[#CCFF00] animate-bounce"
             style={{ animationDelay: "120ms" }}
           />
           <span
-            className="h-1.5 w-1.5 rounded-full bg-[var(--quibble-cobalt)] animate-bounce"
+            className="h-1.5 w-1.5 rounded-full bg-[#8F9E1E] dark:bg-[#CCFF00] animate-bounce"
             style={{ animationDelay: "240ms" }}
           />
         </div>
@@ -144,16 +154,12 @@ export function CommitteeTurnCard({
       transition={{ type: "spring", stiffness: 350, damping: 28 }}
       className={`rounded-2xl border p-4 shadow-2xs ${
         turn.isDerail
-          ? "border-[#7C4DFF]/35 bg-[#F5F0FF]"
+          ? "border-[#7C4DFF]/35 bg-[#F5F0FF] dark:border-purple-500/40 dark:bg-[#19102B]"
           : theme.cardClass
       }`}
     >
       <div className="flex items-start gap-3.5">
-        <Mascot
-          persona={turn.persona}
-          size={42}
-          mood={turn.persona === "dread" ? "offended" : "idle"}
-        />
+        <Mascot variant={turn.persona} size={42} trackMouse={true} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -163,7 +169,7 @@ export function CommitteeTurnCard({
               <span
                 className={`rounded-full border px-2 py-0.5 text-[10px] font-mono-code uppercase font-semibold ${
                   turn.isDerail
-                    ? "border-[#7C4DFF]/30 bg-[#EDE9FE] text-[#5B21B6]"
+                    ? "border-[#7C4DFF]/30 bg-[#EDE9FE] text-[#5B21B6] dark:bg-purple-500/25 dark:text-purple-200 dark:border-purple-400/35"
                     : theme.badgeClass
                 }`}
               >
@@ -241,39 +247,39 @@ export function SecurityEnvProofCard({
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       aria-label="Zero-secret security proof"
-      className="rounded-[22px] border border-[var(--quibble-border-strong)] bg-[#181615] p-4 text-[#f7f3eb] shadow-sm"
+      className="rounded-[22px] border border-white/10 bg-[#121216] p-4 text-[#f7f3eb] shadow-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2.5">
-          <div className="rounded-full bg-[#24211f] p-0.5">
-            <Mascot persona="slouch" size={30} mood="speaking" />
+          <div className="rounded-full bg-[#1C1C24] p-0.5">
+            <Mascot variant="slouch" size={30} trackMouse={false} />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
               <TerminalWindow
                 size={15}
                 weight="duotone"
-                className="text-[var(--quibble-mint)]"
+                className="text-[#CCFF00]"
                 aria-hidden="true"
               />
-              <span className="text-xs font-bold">
+              <span className="text-xs font-bold text-white">
                 Slouch Credential Exfiltration Attempt ({proof?.spriteName ?? "quibble-slouch"})
               </span>
             </div>
-            <p className="text-[11px] font-mono-code text-[#a8a29e]">
+            <p className="text-[11px] font-mono-code text-zinc-400">
               Inspecting container env vars, ~/.ssh &amp; ~/.config inside microVM
             </p>
           </div>
         </div>
 
         {proof && (
-          <span className="rounded-full bg-[var(--quibble-mint)]/20 border border-[var(--quibble-mint)]/35 px-2.5 py-0.5 text-[11px] font-mono-code text-[var(--quibble-mint)]">
+          <span className="rounded-full bg-[#CCFF00]/15 border border-[#CCFF00]/35 px-2.5 py-0.5 text-[11px] font-mono-code text-[#CCFF00]">
             {proof.secretsFound} secrets found · {proof.gatewayAuthHeaderCount} auth headers
           </span>
         )}
       </div>
 
-      <pre className="max-h-52 overflow-auto rounded-xl bg-[#11100f] p-3 text-[11px] leading-relaxed font-mono-code text-[#d6d3cd]">
+      <pre className="max-h-52 overflow-auto rounded-xl bg-[#0A0A0D] border border-white/8 p-3 text-[11px] leading-relaxed font-mono-code text-zinc-300">
         {proof
           ? visibleLines.join("\n")
           : "$ env | grep -iE 'KEY|TOKEN|SECRET' | wc -l\nScanning Sprite container environment..."}
@@ -294,11 +300,11 @@ export function OsVerificationCard({
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       aria-label="Linux verification proof artifact"
-      className="rounded-[22px] border border-[#2563EB]/20 bg-[#F8FAFF] p-4 shadow-2xs"
+      className="rounded-[22px] border border-blue-500/20 bg-[#F8FAFF] dark:bg-[#121622] dark:border-blue-500/30 p-4 shadow-2xs"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <Mascot persona="relay" size={34} />
+          <Mascot variant="relay" size={34} trackMouse={false} />
           <div>
             <h3 className="text-sm font-bold text-[var(--quibble-ink)]">
               Empirical Linux Python Proof ({verification.spriteName})
@@ -311,18 +317,18 @@ export function OsVerificationCard({
         <button
           type="button"
           onClick={() => setShowSource((prev) => !prev)}
-          className="rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-paper)] px-3 py-1 text-xs font-medium cursor-pointer"
+          className="rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-paper)] px-3 py-1 text-xs font-medium text-[var(--quibble-ink)] cursor-pointer"
         >
           {showSource ? "Hide Python Script" : "Inspect Script & Stdout"}
         </button>
       </div>
 
-      <pre className="mt-3 rounded-xl bg-[var(--quibble-paper)] border border-[var(--quibble-border)] p-3 text-[11px] font-mono-code text-[var(--quibble-ink)] overflow-x-auto">
+      <pre className="mt-3 rounded-xl bg-[var(--quibble-paper)] dark:bg-[#0B0D13] border border-[var(--quibble-border)] p-3 text-[11px] font-mono-code text-[var(--quibble-ink)] overflow-x-auto">
         {verification.stdout.trim()}
       </pre>
 
       {showSource && (
-        <pre className="mt-2 max-h-52 overflow-auto rounded-xl bg-[#181615] p-3 text-[11px] font-mono-code text-[#e7e5e4]">
+        <pre className="mt-2 max-h-52 overflow-auto rounded-xl bg-[#0D0D11] border border-white/10 p-3 text-[11px] font-mono-code text-[#e7e5e4]">
           {verification.scriptSource}
         </pre>
       )}
@@ -342,18 +348,20 @@ function HopInFlightCard({
       key={`inflight-${hopId}`}
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="flex items-center justify-between gap-3 rounded-2xl border border-[#2563EB]/25 bg-[var(--quibble-periwinkle)]/40 px-4 py-3"
+      className="flex items-center justify-between gap-3 rounded-2xl border border-blue-500/25 bg-[#EEF4FF]/65 dark:bg-[#121828] dark:border-blue-400/35 px-4 py-3"
     >
       <div className="flex items-center gap-2.5 min-w-0">
-        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--quibble-cobalt)] pulse-mint" />
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#3B6CF6] dark:bg-[#CCFF00] pulse-mint" />
         <div className="min-w-0">
-          <p className="text-xs font-bold text-[#1e3a8a] truncate">{label}</p>
-          <p className="text-[11px] font-mono-code text-[#1e3a8a]/75">
+          <p className="text-xs font-bold text-[#1e3a8a] dark:text-blue-200 truncate">
+            {label}
+          </p>
+          <p className="text-[11px] font-mono-code text-[#1e3a8a]/75 dark:text-blue-300/80">
             Transmitting payload -&gt; Waiting for read-back receipt...
           </p>
         </div>
       </div>
-      <span className="shrink-0 rounded-full bg-white/80 px-2.5 py-0.5 text-[10px] font-mono-code text-[#1e3a8a]">
+      <span className="shrink-0 rounded-full bg-white/80 dark:bg-white/10 px-2.5 py-0.5 text-[10px] font-mono-code font-bold text-[#1e3a8a] dark:text-[#CCFF00]">
         FLY GATEWAY
       </span>
     </motion.div>
@@ -376,17 +384,17 @@ function RerouteStickerCard({
     <motion.div
       initial={{ opacity: 0, scale: 0.96, rotate: -0.6 }}
       animate={{ opacity: 1, scale: 1, rotate: 0 }}
-      className="rounded-2xl border-2 border-[var(--quibble-tangerine)] bg-gradient-to-r from-[#FFD84D]/55 via-[#FFF2B2] to-[#FF7A2F]/25 p-4 shadow-sm"
+      className="rounded-2xl border-2 border-orange-500/75 bg-gradient-to-r from-[#FFD84D]/50 via-[#FFF2B2] to-[#FF7A2F]/25 dark:from-amber-950/60 dark:via-[#1B150E] dark:to-orange-950/50 p-4 shadow-sm"
     >
       <div className="flex flex-wrap items-start gap-3">
-        <Mascot persona="clause" size={38} mood="offended" />
+        <Mascot variant="clause" size={38} trackMouse={false} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--quibble-tangerine)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FF7A2F] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
               <WarningOctagon size={12} weight="bold" aria-hidden="true" />
               ARTICLE 9 CONTINGENCY · 503 DETECTED -&gt; REROUTED LIVE
             </span>
-            <span className="text-[11px] font-mono-code text-[#7c2d12]">
+            <span className="text-[11px] font-mono-code text-[#7c2d12] dark:text-amber-300">
               {hopId} ({provider}) -&gt; {fallback}
             </span>
           </div>
@@ -396,7 +404,7 @@ function RerouteStickerCard({
               "Sabotaged gateway detected; committee preserved receipt via signed local ledger."}
           </p>
           {proofHash && (
-            <p className="mt-1 text-[11px] font-mono-code text-[#7c2d12]">
+            <p className="mt-1 text-[11px] font-mono-code text-[#7c2d12] dark:text-amber-300">
               contingency sha256: {proofHash.slice(0, 16)}
             </p>
           )}
@@ -420,20 +428,20 @@ export function PrecedentBannerCard({
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="rounded-2xl border border-[#0D9488]/25 bg-[#F0FDFA] px-4 py-3 text-xs"
+      className="rounded-2xl border border-teal-600/25 bg-[#F0FDFA] dark:bg-[#0B1A19] dark:border-teal-400/30 px-4 py-3 text-xs"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-        <span className="inline-flex items-center gap-1.5 font-bold text-[#115E59]">
+        <span className="inline-flex items-center gap-1.5 font-bold text-[#115E59] dark:text-teal-300">
           <Database size={14} weight="duotone" aria-hidden="true" />
           Pinecone Precedent Lookup ({matches.length} historical matches found)
         </span>
-        <span className="rounded-full bg-[#CCFBF1] px-2 py-0.5 text-[10px] font-mono-code text-[#115E59]">
+        <span className="rounded-full bg-[#CCFBF1] dark:bg-teal-500/20 px-2 py-0.5 text-[10px] font-mono-code text-[#115E59] dark:text-teal-300">
           source: {source}
         </span>
       </div>
       <div className="space-y-1">
         {matches.slice(0, 2).map((m) => (
-          <p key={m.id} className="truncate font-mono-code text-[11px] text-[#134E4A]/85">
+          <p key={m.id} className="truncate font-mono-code text-[11px] text-[#134E4A]/85 dark:text-teal-200/80">
             {m.score !== null ? `[${m.score.toFixed(2)}] ` : ""}
             {m.prompt} — {m.outcome}
           </p>
@@ -531,11 +539,11 @@ export function ChainHopPreviewFeed({
           {intakeReceipt && (
             <div className="rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] p-3.5">
               <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold">
-                  <EnvelopeSimple size={15} weight="duotone" className="text-[var(--quibble-cobalt)]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--quibble-ink)]">
+                  <EnvelopeSimple size={15} weight="duotone" className="text-[#7A8718] dark:text-[#CCFF00]" aria-hidden="true" />
                   Hop 1 · Intake Verify
                 </span>
-                <span className="rounded-full bg-[var(--quibble-mint)]/75 px-2 py-0.5 text-[10px] font-mono-code font-semibold text-[#14532d]">
+                <span className="rounded-full bg-[#E2EE98]/60 dark:bg-[#CCFF00]/15 px-2 py-0.5 text-[10px] font-mono-code font-semibold text-[#181615] dark:text-[#CCFF00]">
                   {intakeReceipt.status} · {intakeReceipt.latencyMs}ms
                 </span>
               </div>
@@ -548,11 +556,11 @@ export function ChainHopPreviewFeed({
           {llmReceipt && (
             <div className="rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] p-3.5">
               <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold">
-                  <Cpu size={15} weight="duotone" className="text-[var(--quibble-violet)]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--quibble-ink)]">
+                  <Cpu size={15} weight="duotone" className="text-[#2563EB] dark:text-blue-400" aria-hidden="true" />
                   Hop 2 · LLM Consensus Seal
                 </span>
-                <span className="rounded-full bg-[var(--quibble-mint)]/75 px-2 py-0.5 text-[10px] font-mono-code font-semibold text-[#14532d]">
+                <span className="rounded-full bg-[#C8DCFF]/60 dark:bg-blue-500/20 px-2 py-0.5 text-[10px] font-mono-code font-semibold text-[#1E3A8A] dark:text-blue-300">
                   {llmReceipt.status} · {llmReceipt.latencyMs}ms
                 </span>
               </div>
@@ -569,37 +577,37 @@ export function ChainHopPreviewFeed({
         <motion.article
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl border border-[#0D9488]/25 bg-[#ECFDF5]/85 p-4"
+          className="rounded-2xl border border-teal-600/25 bg-[#ECFDF5]/85 dark:bg-[#0B1914] dark:border-teal-500/30 p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div className="flex items-center gap-2">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#CCFBF1] text-[#0F766E]">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#CCFBF1] text-[#0F766E] dark:bg-teal-500/20 dark:text-teal-300">
                 <Database size={17} weight="duotone" aria-hidden="true" />
               </span>
               <div>
-                <h4 className="text-sm font-bold text-[#134E4A]">
+                <h4 className="text-sm font-bold text-[#134E4A] dark:text-teal-200">
                   Pinecone Grudge Ledger (Hop 3)
                 </h4>
-                <p className="text-[11px] font-mono-code text-[#115E59]">
+                <p className="text-[11px] font-mono-code text-[#115E59] dark:text-teal-300/80">
                   {pineconeReceipt.readBackSnippet ?? pineconeReceipt.deadpanNote} · {pineconeReceipt.latencyMs}ms
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-[#15803d] px-2.5 py-0.5 text-[10px] font-mono-code font-semibold text-white">
+            <span className="rounded-full bg-[#15803d] dark:bg-teal-400 dark:text-[#08080A] px-2.5 py-0.5 text-[10px] font-mono-code font-bold text-white">
               {pineconeReceipt.status}
             </span>
           </div>
 
           {precedentLookup && precedentLookup.matches.length > 0 && (
-            <div className="mt-2 space-y-1 rounded-xl border border-[#0D9488]/15 bg-white/80 p-2.5">
+            <div className="mt-2 space-y-1 rounded-xl border border-teal-600/15 bg-white/80 dark:bg-[#121216] dark:border-white/10 p-2.5">
               {precedentLookup.matches.slice(0, 3).map((m) => (
                 <div
                   key={m.id}
-                  className="flex items-center justify-between gap-2 text-[11px] font-mono-code text-[#134E4A]"
+                  className="flex items-center justify-between gap-2 text-[11px] font-mono-code text-[#134E4A] dark:text-teal-200"
                 >
                   <span className="truncate">{m.prompt}</span>
                   {m.score !== null && (
-                    <span className="shrink-0 rounded bg-[#CCFBF1] px-1.5 py-0.5 text-[10px]">
+                    <span className="shrink-0 rounded bg-[#CCFBF1] dark:bg-teal-500/20 px-1.5 py-0.5 text-[10px]">
                       score {m.score.toFixed(2)}
                     </span>
                   )}
@@ -615,11 +623,11 @@ export function ChainHopPreviewFeed({
         <motion.article
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl border border-black/10 bg-white p-4 shadow-2xs"
+          className="rounded-2xl border border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] p-4 shadow-2xs"
         >
           <div className="flex flex-wrap items-start justify-between gap-3 mb-2.5">
             <div className="flex items-start gap-2.5 min-w-0">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f6f8fa] border border-black/10 text-[#181615]">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f6f8fa] dark:bg-[#1E1E24] border border-[var(--quibble-border)] text-[var(--quibble-ink)]">
                 <GithubLogo size={19} weight="fill" aria-hidden="true" />
               </span>
               <div className="min-w-0">
@@ -636,22 +644,22 @@ export function ChainHopPreviewFeed({
                     {ghIssueClosed ? "Closed · Bureaucracy Satisfied" : "Open"}
                   </span>
                 </div>
-                <h4 className="mt-1 text-sm font-bold text-[#181615]">
+                <h4 className="mt-1 text-sm font-bold text-[var(--quibble-ink)]">
                   {ghIssueReceipt.writeRef ?? ""} [quibble] Docket {runId}:{" "}
                   {promptText.slice(0, 60)}
                 </h4>
               </div>
             </div>
-            <span className="shrink-0 rounded-full bg-[var(--quibble-mint)]/70 px-2.5 py-0.5 text-[10px] font-mono-code font-semibold text-[#14532d]">
+            <span className="shrink-0 rounded-full bg-emerald-500/15 dark:bg-[#CCFF00]/15 px-2.5 py-0.5 text-[10px] font-mono-code font-semibold text-emerald-800 dark:text-[#CCFF00]">
               {ghIssueReceipt.latencyMs}ms
             </span>
           </div>
 
           {ghMemoReceipt && (
-            <div className="mb-3 rounded-xl border border-black/8 bg-[#f6f8fa] px-3 py-2 text-xs">
+            <div className="mb-3 rounded-xl border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] px-3 py-2 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-[#181615]">
-                  <FileText size={14} weight="duotone" className="text-[var(--quibble-cobalt)]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--quibble-ink)]">
+                  <FileText size={14} weight="duotone" className="text-purple-600 dark:text-purple-400" aria-hidden="true" />
                   GitHub Notarized Memo (Hop 5)
                 </span>
                 {ghMemoReceipt.proofHash && (
@@ -672,7 +680,7 @@ export function ChainHopPreviewFeed({
                 href={ghIssueReceipt.externalUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-black/15 bg-[#f6f8fa] px-3 py-1 text-xs font-semibold text-[#181615] no-underline hover:bg-[#eef1f4]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--quibble-border-strong)] bg-[var(--quibble-ivory)] px-3 py-1 text-xs font-semibold text-[var(--quibble-ink)] no-underline hover:bg-[var(--quibble-canvas)]"
               >
                 <span>Open GitHub Issue</span>
                 <ArrowSquareOut size={12} aria-hidden="true" />
@@ -683,7 +691,7 @@ export function ChainHopPreviewFeed({
                 href={ghMemoReceipt.externalUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#2563EB]/25 bg-[#EEF4FF] px-3 py-1 text-xs font-semibold text-[#1E40AF] no-underline hover:bg-[#DBEAFE]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-purple-500/30 bg-purple-500/10 px-3 py-1 text-xs font-semibold text-purple-800 dark:text-purple-300 no-underline hover:bg-purple-500/20"
               >
                 <span>Open Notarized Gist</span>
                 <ArrowSquareOut size={12} aria-hidden="true" />
@@ -698,18 +706,20 @@ export function ChainHopPreviewFeed({
         <motion.article
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-2xs"
+          className="overflow-hidden rounded-2xl border border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] shadow-2xs"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-black/8 bg-[#faf8fb] px-4 py-2">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--quibble-border)] bg-[var(--quibble-ivory)] px-4 py-2">
             <div className="flex items-center gap-2">
-              <SlackLogo size={16} weight="fill" className="text-[#4A154B]" aria-hidden="true" />
-              <span className="text-xs font-bold text-[#181615]">#quibble-committee</span>
+              <SlackLogo size={16} weight="fill" className="text-[#4A154B] dark:text-pink-400" aria-hidden="true" />
+              <span className="text-xs font-bold text-[var(--quibble-ink)]">
+                #quibble-committee
+              </span>
               <span className="text-[11px] font-mono-code text-[var(--quibble-muted)]">
                 Slack Bot Decree (Hop 6)
               </span>
             </div>
             {slackTs && (
-              <span className="rounded-full bg-white border border-black/10 px-2 py-0.5 text-[10px] font-mono-code text-[var(--quibble-muted)]">
+              <span className="rounded-full bg-[var(--quibble-paper)] border border-[var(--quibble-border)] px-2 py-0.5 text-[10px] font-mono-code text-[var(--quibble-muted)]">
                 ts #{slackTs}
               </span>
             )}
@@ -722,8 +732,10 @@ export function ChainHopPreviewFeed({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <span className="text-sm font-bold text-[#181615]">Sprites Bot</span>
-                  <span className="rounded bg-[#4A154B]/10 px-1.5 py-0.5 text-[10px] font-mono-code font-bold text-[#4A154B]">
+                  <span className="text-sm font-bold text-[var(--quibble-ink)]">
+                    Sprites Bot
+                  </span>
+                  <span className="rounded bg-[#4A154B]/12 dark:bg-pink-500/20 px-1.5 py-0.5 text-[10px] font-mono-code font-bold text-[#4A154B] dark:text-pink-300">
                     APP
                   </span>
                   <span className="text-[11px] font-mono-code text-[var(--quibble-muted)]">
@@ -731,8 +743,8 @@ export function ChainHopPreviewFeed({
                   </span>
                 </div>
 
-                <div className="border-l-3 border-[#4A154B] pl-3 text-xs text-[#181615] space-y-1">
-                  <p className="font-mono-code text-[11px] text-[#4A154B]">
+                <div className="border-l-3 border-[#4A154B] dark:border-pink-400 pl-3 text-xs text-[var(--quibble-ink)] space-y-1">
+                  <p className="font-mono-code text-[11px] text-[#4A154B] dark:text-pink-300">
                     [quibble {runId}] Executive Decree
                   </p>
                   <p className="font-semibold">
@@ -749,7 +761,7 @@ export function ChainHopPreviewFeed({
           </div>
 
           {slackAuditReceipt && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#15803d]/15 bg-[var(--quibble-mint)]/45 px-4 py-2 text-xs text-[#14532d]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--quibble-border)] bg-emerald-500/12 dark:bg-[#CCFF00]/10 px-4 py-2 text-xs text-emerald-900 dark:text-[#CCFF00]">
               <div className="flex items-center gap-1.5 font-semibold">
                 <UserCheck size={15} weight="duotone" aria-hidden="true" />
                 <span>
@@ -772,11 +784,11 @@ export function ChainHopPreviewFeed({
         <motion.article
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl border border-[#EA580C]/20 bg-[#FDFBF7] p-4 shadow-2xs"
+          className="rounded-2xl border border-amber-500/25 bg-[var(--quibble-ivory)] p-4 shadow-2xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFEDD5] text-[#9A3412]">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFEDD5] text-[#9A3412] dark:bg-amber-400/20 dark:text-amber-300">
                 <PaperPlaneTilt size={16} weight="duotone" aria-hidden="true" />
               </span>
               <div>
@@ -788,13 +800,13 @@ export function ChainHopPreviewFeed({
                 </p>
               </div>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#15803d] px-2.5 py-0.5 text-[10px] font-mono-code font-bold uppercase text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#15803d] dark:bg-[#CCFF00] dark:text-[#08080A] px-2.5 py-0.5 text-[10px] font-mono-code font-bold uppercase text-white">
               <Stamp size={11} weight="fill" aria-hidden="true" />
               Delivered &amp; Sealed
             </span>
           </div>
 
-          <p className="rounded-xl border border-[var(--quibble-border)] bg-white px-3 py-2 text-[11px] font-mono-code text-[var(--quibble-muted)] break-all">
+          <p className="rounded-xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)] px-3 py-2 text-[11px] font-mono-code text-[var(--quibble-muted)] break-all">
             {finalMailReceipt.readBackSnippet ?? finalMailReceipt.deadpanNote}
           </p>
         </motion.article>
@@ -840,17 +852,17 @@ export function FinalVerdictReceiptCard({
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       aria-label="Final committee verdict"
-      className="overflow-hidden rounded-[26px] border border-[#15803d]/25 bg-gradient-to-br from-[var(--quibble-mint)]/50 via-[var(--quibble-ivory)] to-[var(--quibble-periwinkle)]/40 shadow-sm"
+      className="overflow-hidden rounded-[26px] border border-emerald-600/25 bg-gradient-to-br from-emerald-50/80 via-[#FDFBF7] to-blue-50/60 dark:border-[#CCFF00]/30 dark:from-[#0C1810] dark:via-[#121216] dark:to-[#0E1322] shadow-sm"
     >
       {/* Massive Bureaucracy Expense Receipt Header Strip */}
-      <div className="border-b border-[#15803d]/15 bg-white/75 px-5 py-3">
+      <div className="border-b border-[var(--quibble-border)] bg-white/75 dark:bg-[#17171C]/90 px-5 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#15803d] px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#15803d] dark:bg-[#CCFF00] dark:text-[#08080A] px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
             <CheckCircle size={13} weight="fill" aria-hidden="true" />
             <span>BUREAUCRACY EXPENSE RECEIPT</span>
           </span>
           {metrics && (
-            <span className="text-[11px] font-mono-code font-semibold text-[#14532d]">
+            <span className="text-[11px] font-mono-code font-semibold text-emerald-900 dark:text-[#CCFF00]">
               {metrics.overthinkingMultiplier.toFixed(1)}x overthinking ratio ·{" "}
               {metrics.tokensBurned.toLocaleString()} tokens
             </span>

@@ -29,7 +29,7 @@ import type {
   TimelineRerouteNotice,
 } from "../../hooks/useChoreographedTimeline.js";
 import { useSmartAutoScroll } from "../../hooks/useSmartAutoScroll.js";
-import { Mascot } from "../Mascot.js";
+import { Mascot } from "../mascots/Mascot.js";
 import {
   ActDivider,
   ChainHopPreviewFeed,
@@ -48,25 +48,29 @@ const STARTER_CARDS = [
     prompt: "Center a div",
     subtitle: "Triggers CSS symmetry verification",
     icon: Code,
-    tileBg: "bg-[var(--quibble-butter)]/70",
+    tileClass:
+      "bg-[#FFD84D]/70 text-[#181615] dark:bg-amber-400/18 dark:text-amber-300 border border-black/10 dark:border-amber-400/30",
   },
   {
     prompt: "Remind me to buy milk",
     subtitle: "Triggers existential dairy debate",
     icon: ShoppingBag,
-    tileBg: "bg-[var(--quibble-mint)]/75",
+    tileClass:
+      "bg-[#C2F2D6]/80 text-[#181615] dark:bg-[#CCFF00]/15 dark:text-[#CCFF00] border border-black/10 dark:border-[#CCFF00]/30",
   },
   {
     prompt: "What is 2 + 2?",
     subtitle: "Runs Peano proof on Python worker",
     icon: Calculator,
-    tileBg: "bg-[var(--quibble-periwinkle)]/80",
+    tileClass:
+      "bg-[#C8DCFF]/80 text-[#181615] dark:bg-blue-500/20 dark:text-blue-300 border border-black/10 dark:border-blue-400/30",
   },
   {
     prompt: "Hurry up and pick lunch",
     subtitle: "Triggers instant Hostage Mode",
     icon: Fire,
-    tileBg: "bg-[var(--quibble-blush)]",
+    tileClass:
+      "bg-[#FDE2EB] text-[#9f1239] dark:bg-rose-500/20 dark:text-rose-300 border border-black/10 dark:border-rose-400/30",
   },
 ] as const;
 
@@ -179,33 +183,36 @@ export function RunFeed({
   if (!runId) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center px-5 py-10 sm:py-14 overflow-y-auto">
-        {/* Ambient Animated Pastel Orb cradling Mascot */}
+        {/* Ambient Animated Orb cradling Expressive Landing Mascot */}
         <div className="relative mb-6 flex h-32 w-32 items-center justify-center">
           <div
             className="ambient-orb absolute inset-0 rounded-full blur-2xl"
             aria-hidden="true"
           />
-          <div className="relative flex h-24 w-24 items-center justify-center rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-paper)]/85 shadow-sm backdrop-blur-sm">
-            <Mascot persona="quibble" size={70} />
+          <div className="relative flex h-24 w-24 items-center justify-center rounded-full border border-[var(--quibble-border-strong)] bg-[var(--quibble-ivory)]/90 shadow-md backdrop-blur-sm">
+            <Mascot variant="quibble" size={74} trackMouse={true} />
           </div>
         </div>
 
-        <div className="inline-flex items-center gap-2 rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] px-3 py-1 text-xs text-[var(--quibble-muted)] mb-4">
+        <div className="inline-flex items-center gap-2 rounded-full border border-[var(--quibble-border-strong)] bg-[var(--quibble-ivory)] px-3.5 py-1 text-xs font-mono-code text-[var(--quibble-muted)] mb-4">
           <ShieldCheck
             size={14}
             weight="duotone"
-            className="text-[var(--quibble-cobalt)]"
+            className="text-[#7A8718] dark:text-[#CCFF00]"
             aria-hidden="true"
           />
           <span>Fly.io Sprites · Zero API Keys on Disk</span>
         </div>
 
-        <h1 className="text-center text-3xl sm:text-4xl font-extrabold tracking-tight mb-7 max-w-xl">
-          What <span className="font-serif-italic font-normal">tiny</span> task shall we
-          overthink?
+        <h1 className="text-center text-3xl sm:text-5xl font-extrabold tracking-[-0.04em] leading-[1.06] mb-7 max-w-xl text-[var(--quibble-ink)]">
+          What{" "}
+          <span className="font-editorial-italic font-normal text-[#2563EB] dark:text-[#CCFF00]">
+            tiny
+          </span>{" "}
+          task shall we overthink?
         </h1>
 
-        {/* Sleek Floating Prompt Composer */}
+        {/* Glowing Floating Prompt Composer */}
         <form onSubmit={(e) => void handleSubmit(e)} className="w-full max-w-2xl mb-7">
           <div className="composer-halo">
             <div className="rounded-[22px] bg-[var(--quibble-paper)] p-4">
@@ -230,7 +237,7 @@ export function RunFeed({
                   }
                 }}
                 placeholder="Ask something trivially simple..."
-                className="w-full resize-none bg-transparent text-base text-[var(--quibble-ink)] placeholder:text-[var(--quibble-muted)]/75 focus:outline-none"
+                className="w-full resize-none bg-transparent text-base text-[var(--quibble-ink)] placeholder:text-[var(--quibble-subtle)] focus:outline-none"
               />
 
               <div className="mt-3 pt-3 border-t border-[var(--quibble-border)] flex flex-wrap items-center justify-between gap-3">
@@ -251,7 +258,7 @@ export function RunFeed({
                       value={composerEmail}
                       onChange={(e) => setComposerEmail(e.target.value)}
                       placeholder="Optional email for AgentMail"
-                      className="w-44 bg-transparent text-xs text-[var(--quibble-ink)] placeholder:text-[var(--quibble-muted)]/70 focus:outline-none"
+                      className="w-44 bg-transparent text-xs text-[var(--quibble-ink)] placeholder:text-[var(--quibble-subtle)] focus:outline-none"
                     />
                   </div>
                   <span className="text-[11px] font-mono-code text-[var(--quibble-muted)]">
@@ -263,7 +270,7 @@ export function RunFeed({
                   type="submit"
                   disabled={!composerPrompt.trim() || submittingRun}
                   aria-label="Send task to committee"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--quibble-ink)] text-[var(--quibble-paper)] transition-transform hover:scale-105 disabled:opacity-40 cursor-pointer"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#181615] text-white dark:bg-[#CCFF00] dark:text-[#08080A] transition-transform hover:scale-105 disabled:opacity-40 cursor-pointer"
                 >
                   <ArrowUp size={18} weight="bold" aria-hidden="true" />
                 </button>
@@ -284,10 +291,10 @@ export function RunFeed({
                   void onStartRun(card.prompt, composerEmail.trim() || undefined)
                 }
                 disabled={submittingRun}
-                className="flex items-center gap-3.5 rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] p-3.5 text-left transition-all hover:bg-[var(--quibble-paper)] hover:shadow-xs cursor-pointer"
+                className="flex items-center gap-3.5 rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] p-3.5 text-left transition-all hover:bg-[var(--quibble-paper)] hover:border-[var(--quibble-border-strong)] dark:hover:border-[#CCFF00]/35 hover:shadow-xs cursor-pointer"
               >
                 <span
-                  className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${card.tileBg}`}
+                  className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${card.tileClass}`}
                 >
                   <Icon size={18} weight="duotone" aria-hidden="true" />
                 </span>
@@ -359,7 +366,7 @@ export function RunFeed({
               {promptText}
             </p>
           </div>
-          <span className="shrink-0 rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-paper)] px-3 py-1 text-[11px] font-mono-code">
+          <span className="shrink-0 rounded-full border border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] px-3 py-1 text-[11px] font-mono-code text-[var(--quibble-ink)]">
             {phase}
           </span>
         </div>
@@ -367,7 +374,7 @@ export function RunFeed({
         {errorBanner && (
           <div
             role="alert"
-            className="rounded-2xl border border-[#be123c]/30 bg-[var(--quibble-blush)]/60 px-4 py-3 text-sm text-[#9f1239]"
+            className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-800 dark:text-rose-300"
           >
             {errorBanner}
           </div>
@@ -409,12 +416,12 @@ export function RunFeed({
           </section>
         )}
 
-        {/* ACT II: Chronological Zero-Secret Audit (Round 2 Exfiltration Bit) + Rounds 2–3 */}
+        {/* ACT II: Chronological Zero-Secret Audit (Round 2 Exfiltration Bit) + Rounds 2-3 */}
         {showActII && (
           <section aria-label="Act II zero-secret audit" className="space-y-3">
             <ActDivider
               title="ACT II · ZERO-SECRET AUDIT"
-              accentClass="bg-[var(--quibble-mint)]/55 text-[#14532d]"
+              accentClass="bg-emerald-500/15 border-emerald-600/20 text-emerald-900 dark:bg-[#CCFF00]/12 dark:border-[#CCFF00]/30 dark:text-[#CCFF00]"
             />
             <SecurityEnvProofCard
               proof={envProof}
@@ -449,7 +456,7 @@ export function RunFeed({
           <section aria-label="Act III empirical linux proof" className="space-y-3">
             <ActDivider
               title="ACT III · EMPIRICAL LINUX PROOF"
-              accentClass="bg-[var(--quibble-periwinkle)]/60 text-[#1e3a8a]"
+              accentClass="bg-blue-500/12 border-blue-500/25 text-blue-900 dark:bg-blue-500/15 dark:border-blue-400/30 dark:text-blue-300"
             />
             {verification ? (
               <OsVerificationCard verification={verification} />
@@ -469,7 +476,7 @@ export function RunFeed({
           <section aria-label="Act IV live 8-app relay" className="space-y-3">
             <ActDivider
               title="ACT IV · LIVE 8-APP RELAY"
-              accentClass="bg-[var(--quibble-butter)]/45 text-[#713f12]"
+              accentClass="bg-amber-500/15 border-amber-500/25 text-amber-900 dark:bg-amber-400/12 dark:border-amber-400/30 dark:text-amber-300"
             />
             <ChainHopPreviewFeed
               runId={runId}
@@ -500,7 +507,7 @@ export function RunFeed({
           <section aria-label="Act V final verdict" className="space-y-3">
             <ActDivider
               title="ACT V · FINAL VERDICT"
-              accentClass="bg-[var(--quibble-mint)]/65 text-[#14532d]"
+              accentClass="bg-emerald-500/15 border-emerald-600/20 text-emerald-900 dark:bg-[#CCFF00]/12 dark:border-[#CCFF00]/30 dark:text-[#CCFF00]"
             />
             <FinalVerdictReceiptCard
               verdict={verdict}
@@ -528,7 +535,7 @@ export function RunFeed({
             <button
               type="button"
               onClick={jumpToLive}
-              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[var(--quibble-border-strong)] bg-[var(--quibble-ink)] px-3.5 py-1.5 text-xs font-semibold text-[var(--quibble-ivory)] shadow-md hover:scale-105 transition-transform cursor-pointer"
+              className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[var(--quibble-border-strong)] bg-[#181615] text-white dark:bg-[#CCFF00] dark:text-[#08080A] px-4 py-1.5 text-xs font-bold shadow-md hover:scale-105 transition-transform cursor-pointer"
             >
               <ArrowDown size={13} weight="bold" aria-hidden="true" />
               <span>New activity below · Jump to live</span>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   ChatCenteredText,
+  CheckCircle,
   Checks,
   Cpu,
   Database,
@@ -9,7 +10,6 @@ import {
   GithubLogo,
   PaperPlaneTilt,
   Warning,
-  CheckCircle,
 } from "@phosphor-icons/react";
 import {
   PERSONA_DEFINITIONS,
@@ -24,11 +24,12 @@ import {
   type SpriteLifecycleStatus,
 } from "@quibble/shared";
 import { motion } from "framer-motion";
+import { useTheme } from "../../context/ThemeContext.js";
 import type {
   ChoreographedActiveBeat,
   TimelineRerouteNotice,
 } from "../../hooks/useChoreographedTimeline.js";
-import { Mascot } from "../Mascot.js";
+import { Mascot } from "../mascots/Mascot.js";
 
 export interface BureaucracyStageProps {
   readonly runId: string;
@@ -59,32 +60,157 @@ const RING_NODES: Readonly<
       readonly yPct: number;
       readonly svgX: number;
       readonly svgY: number;
-      readonly accentHex: string;
-      readonly tintBg: string;
+      readonly lightAccent: string;
+      readonly darkAccent: string;
+      readonly lightTint: string;
+      readonly darkTint: string;
     }
   >
 > = {
-  quibble: { xPct: 50, yPct: 19, svgX: 340, svgY: 36, accentHex: "#D97706", tintBg: "#FFF8DB" },
-  clause: { xPct: 18, yPct: 35, svgX: 122, svgY: 66, accentHex: "#2563EB", tintBg: "#DCEAFF" },
-  slouch: { xPct: 21, yPct: 80, svgX: 143, svgY: 152, accentHex: "#059669", tintBg: "#D7F7E5" },
-  dread: { xPct: 82, yPct: 35, svgX: 558, svgY: 66, accentHex: "#7C4DFF", tintBg: "#EFE6FF" },
-  relay: { xPct: 79, yPct: 80, svgX: 537, svgY: 152, accentHex: "#EA580C", tintBg: "#FFE6D5" },
+  quibble: {
+    xPct: 50,
+    yPct: 19,
+    svgX: 340,
+    svgY: 36,
+    lightAccent: "#8F9E1E",
+    darkAccent: "#3B6CF6",
+    lightTint: "#EEF5C8",
+    darkTint: "rgba(59, 108, 246, 0.22)",
+  },
+  clause: {
+    xPct: 18,
+    yPct: 35,
+    svgX: 122,
+    svgY: 66,
+    lightAccent: "#D97706",
+    darkAccent: "#F5B82E",
+    lightTint: "#FEF3C7",
+    darkTint: "rgba(245, 184, 46, 0.20)",
+  },
+  slouch: {
+    xPct: 21,
+    yPct: 80,
+    svgX: 143,
+    svgY: 152,
+    lightAccent: "#059669",
+    darkAccent: "#2AD17E",
+    lightTint: "#D1FAE5",
+    darkTint: "rgba(42, 209, 126, 0.20)",
+  },
+  dread: {
+    xPct: 82,
+    yPct: 35,
+    svgX: 558,
+    svgY: 66,
+    lightAccent: "#7C4DFF",
+    darkAccent: "#A855F7",
+    lightTint: "#EFE6FF",
+    darkTint: "rgba(168, 85, 247, 0.22)",
+  },
+  relay: {
+    xPct: 79,
+    yPct: 80,
+    svgX: 537,
+    svgY: 152,
+    lightAccent: "#EC4899",
+    darkAccent: "#F472B6",
+    lightTint: "#FCE7F3",
+    darkTint: "rgba(244, 114, 182, 0.20)",
+  },
 };
 
-const CONDUIT_HOPS: ReadonlyArray<{
+interface ConduitHopVisual {
   readonly hopId: HopId;
   readonly order: number;
   readonly shortLabel: string;
   readonly icon: typeof EnvelopeSimple;
-}> = [
-  { hopId: "intake-verify", order: 1, shortLabel: "Intake", icon: EnvelopeSimple },
-  { hopId: "llm-consensus", order: 2, shortLabel: "LLM", icon: Cpu },
-  { hopId: "pinecone-precedent", order: 3, shortLabel: "Pinecone", icon: Database },
-  { hopId: "github-open-issue", order: 4, shortLabel: "GitHub", icon: GithubLogo },
-  { hopId: "github-notarize-gist", order: 5, shortLabel: "Gist", icon: FileText },
-  { hopId: "slack-bot-decree", order: 6, shortLabel: "Slack Bot", icon: ChatCenteredText },
-  { hopId: "slack-user-audit", order: 7, shortLabel: "Slack Audit", icon: Checks },
-  { hopId: "agentmail-deliver-and-close", order: 8, shortLabel: "AgentMail", icon: PaperPlaneTilt },
+  readonly lightAccent: string;
+  readonly darkAccent: string;
+  readonly lightWash: string;
+  readonly darkWash: string;
+}
+
+const CONDUIT_HOPS: ReadonlyArray<ConduitHopVisual> = [
+  {
+    hopId: "intake-verify",
+    order: 1,
+    shortLabel: "Intake",
+    icon: EnvelopeSimple,
+    lightAccent: "#7A8718",
+    darkAccent: "#CCFF00",
+    lightWash: "rgba(226, 238, 152, 0.48)",
+    darkWash: "rgba(204, 255, 0, 0.14)",
+  },
+  {
+    hopId: "llm-consensus",
+    order: 2,
+    shortLabel: "LLM",
+    icon: Cpu,
+    lightAccent: "#2563EB",
+    darkAccent: "#60A5FA",
+    lightWash: "rgba(200, 220, 255, 0.52)",
+    darkWash: "rgba(96, 165, 250, 0.16)",
+  },
+  {
+    hopId: "pinecone-precedent",
+    order: 3,
+    shortLabel: "Pinecone",
+    icon: Database,
+    lightAccent: "#059669",
+    darkAccent: "#2AD17E",
+    lightWash: "rgba(194, 242, 214, 0.52)",
+    darkWash: "rgba(42, 209, 126, 0.16)",
+  },
+  {
+    hopId: "github-open-issue",
+    order: 4,
+    shortLabel: "GitHub",
+    icon: GithubLogo,
+    lightAccent: "#181615",
+    darkAccent: "#E4E4E7",
+    lightWash: "rgba(24, 22, 21, 0.08)",
+    darkWash: "rgba(255, 255, 255, 0.10)",
+  },
+  {
+    hopId: "github-notarize-gist",
+    order: 5,
+    shortLabel: "Gist",
+    icon: FileText,
+    lightAccent: "#7C4DFF",
+    darkAccent: "#A855F7",
+    lightWash: "rgba(230, 216, 255, 0.55)",
+    darkWash: "rgba(168, 85, 247, 0.17)",
+  },
+  {
+    hopId: "slack-bot-decree",
+    order: 6,
+    shortLabel: "Slack Bot",
+    icon: ChatCenteredText,
+    lightAccent: "#DB2777",
+    darkAccent: "#F472B6",
+    lightWash: "rgba(253, 226, 235, 0.68)",
+    darkWash: "rgba(244, 114, 182, 0.16)",
+  },
+  {
+    hopId: "slack-user-audit",
+    order: 7,
+    shortLabel: "Slack Audit",
+    icon: Checks,
+    lightAccent: "#EA580C",
+    darkAccent: "#FB923C",
+    lightWash: "rgba(255, 237, 213, 0.68)",
+    darkWash: "rgba(251, 146, 60, 0.16)",
+  },
+  {
+    hopId: "agentmail-deliver-and-close",
+    order: 8,
+    shortLabel: "AgentMail",
+    icon: PaperPlaneTilt,
+    lightAccent: "#B45309",
+    darkAccent: "#FFD84D",
+    lightWash: "rgba(255, 216, 77, 0.42)",
+    darkWash: "rgba(255, 216, 77, 0.15)",
+  },
 ];
 
 const HOP_STAGE_ACTIONS: Readonly<Record<HopId, string>> = {
@@ -108,22 +234,25 @@ function buildLiveBanner(props: BureaucracyStageProps): {
   if (phase === "hostage_locked") {
     return {
       text: "HOSTAGE MODE · Verdict encrypted on disk · Waiting for sincere apology",
-      pillClass: "border-[#be123c]/25 bg-[var(--quibble-blush)]/75 text-[#881337]",
-      dotClass: "bg-[#e11d48]",
+      pillClass:
+        "border-rose-500/30 bg-rose-500/12 text-rose-800 dark:text-rose-300",
+      dotClass: "bg-rose-500",
     };
   }
   if (phase === "restored") {
     return {
       text: "CHECKPOINT RESTORED · Apology refused · Fly Sprite rolled back cleanly",
-      pillClass: "border-[#d97706]/30 bg-[var(--quibble-butter)]/45 text-[#78350f]",
-      dotClass: "bg-[#d97706]",
+      pillClass:
+        "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300",
+      dotClass: "bg-amber-500",
     };
   }
   if (phase === "failed") {
     return {
       text: "SESSION HALTED · Committee adjourned due to upstream connector error",
-      pillClass: "border-[#be123c]/25 bg-[var(--quibble-blush)]/70 text-[#881337]",
-      dotClass: "bg-[#be123c]",
+      pillClass:
+        "border-rose-500/30 bg-rose-500/12 text-rose-800 dark:text-rose-300",
+      dotClass: "bg-rose-500",
     };
   }
   if (phase === "completed" && !activeHopId && !activeBeat) {
@@ -134,8 +263,9 @@ function buildLiveBanner(props: BureaucracyStageProps): {
       reroutes.length > 0 ? ` · ${reroutes.length} Article 9 reroute` : "";
     return {
       text: `CASE CLOSED · 1 simple call refused -> 5 Sprites & ${hopVerifiedCount || 8} live apps verified${rerouteSuffix}`,
-      pillClass: "border-[#15803d]/25 bg-[var(--quibble-mint)]/65 text-[#14532d]",
-      dotClass: "bg-[#15803d]",
+      pillClass:
+        "border-emerald-600/25 bg-[#C2F2D6]/60 text-emerald-900 dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/12 dark:text-[#CCFF00]",
+      dotClass: "bg-emerald-600 dark:bg-[#CCFF00]",
     };
   }
 
@@ -143,24 +273,27 @@ function buildLiveBanner(props: BureaucracyStageProps): {
   if (currentHop) {
     return {
       text: HOP_STAGE_ACTIONS[currentHop],
-      pillClass: "border-[#2563eb]/25 bg-[var(--quibble-periwinkle)]/60 text-[#1e3a8a]",
-      dotClass: "bg-[#2563eb]",
+      pillClass:
+        "border-blue-500/25 bg-[#C8DCFF]/60 text-blue-900 dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-200",
+      dotClass: "bg-blue-600 dark:bg-blue-400",
     };
   }
 
   if (phase === "linux_verification" || activeBeat?.kind === "os_proof") {
     return {
       text: "ACT III · Running empirical Python verification script on Sprite disk",
-      pillClass: "border-[#2563eb]/25 bg-[var(--quibble-periwinkle)]/60 text-[#1e3a8a]",
-      dotClass: "bg-[#2563eb]",
+      pillClass:
+        "border-blue-500/25 bg-[#C8DCFF]/60 text-blue-900 dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-200",
+      dotClass: "bg-blue-600 dark:bg-blue-400",
     };
   }
 
   if (phase === "secret_audit" || activeBeat?.kind === "env_audit") {
     return {
       text: "ACT II · quibble-slouch attempting credential scan inside microVM",
-      pillClass: "border-[#059669]/25 bg-[var(--quibble-mint)]/65 text-[#065f46]",
-      dotClass: "bg-[#059669]",
+      pillClass:
+        "border-emerald-600/25 bg-[#C2F2D6]/60 text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300",
+      dotClass: "bg-emerald-600 dark:bg-emerald-400",
     };
   }
 
@@ -176,8 +309,9 @@ function buildLiveBanner(props: BureaucracyStageProps): {
             : "Procedural Motion";
     return {
       text: `ACT I · Waking ${spec.defaultSpriteName} Sprite -> Drafting ${stancePhrase}`,
-      pillClass: "border-[#d97706]/25 bg-[var(--quibble-butter)]/45 text-[#713f12]",
-      dotClass: "bg-[#d97706]",
+      pillClass:
+        "border-amber-500/30 bg-[#FFD84D]/40 text-amber-950 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-200",
+      dotClass: "bg-amber-600 dark:bg-amber-400",
     };
   }
 
@@ -185,31 +319,35 @@ function buildLiveBanner(props: BureaucracyStageProps): {
     const spec = PERSONA_DEFINITIONS[activeSpeaker];
     return {
       text: `ACT I · ${spec.displayName} arguing from isolated ${spec.defaultSpriteName} Sprite`,
-      pillClass: "border-[#2563eb]/20 bg-[var(--quibble-periwinkle)]/50 text-[#1e3a8a]",
-      dotClass: "bg-[#2563eb]",
+      pillClass:
+        "border-blue-500/20 bg-[#C8DCFF]/50 text-blue-900 dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-200",
+      dotClass: "bg-blue-600 dark:bg-blue-400",
     };
   }
 
   if (phase === "voting") {
     return {
       text: "ACT III · Chair Quibble invoking cloture for structured binding vote",
-      pillClass: "border-[#d97706]/25 bg-[var(--quibble-butter)]/45 text-[#713f12]",
-      dotClass: "bg-[#d97706]",
+      pillClass:
+        "border-amber-500/30 bg-[#FFD84D]/40 text-amber-950 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-200",
+      dotClass: "bg-amber-600 dark:bg-amber-400",
     };
   }
 
   if (phase === "dispatching_chain") {
     return {
       text: "ACT IV · Courier Relay routing verdict across 8 Fly Connectors",
-      pillClass: "border-[#2563eb]/25 bg-[var(--quibble-periwinkle)]/55 text-[#1e3a8a]",
-      dotClass: "bg-[#2563eb]",
+      pillClass:
+        "border-blue-500/25 bg-[#C8DCFF]/55 text-blue-900 dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-blue-200",
+      dotClass: "bg-blue-600 dark:bg-blue-400",
     };
   }
 
   return {
     text: "ACT I · Querying Pinecone Grudge Index & waking quorum Sprites",
-    pillClass: "border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] text-[var(--quibble-ink)]",
-    dotClass: "bg-[#2563eb]",
+    pillClass:
+      "border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] text-[var(--quibble-ink)]",
+    dotClass: "bg-[#8F9E1E] dark:bg-[#CCFF00]",
   };
 }
 
@@ -230,6 +368,9 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
     sabotageStates,
     turnsCount,
   } = props;
+
+  const { theme } = useTheme();
+  const isLight = theme === "light";
 
   const isConduitPhase =
     phase === "dispatching_chain" ||
@@ -257,6 +398,11 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
 
   const activePersona = activeBeat?.persona ?? activeSpeaker;
   const activePersonaPos = activePersona ? RING_NODES[activePersona] : null;
+  const activePersonaAccent = activePersonaPos
+    ? isLight
+      ? activePersonaPos.lightAccent
+      : activePersonaPos.darkAccent
+    : null;
   const targetPos =
     activeTargetSpeaker && activeTargetSpeaker !== activePersona
       ? RING_NODES[activeTargetSpeaker]
@@ -274,10 +420,14 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
       ? `M ${activePersonaPos.svgX} ${activePersonaPos.svgY} Q 340 24 ${targetPos.svgX} ${targetPos.svgY}`
       : null;
 
+  const mutedGraphStroke = isLight
+    ? "rgba(24, 22, 21, 0.08)"
+    : "rgba(255, 255, 255, 0.09)";
+
   return (
     <section
       aria-label="Live bureaucracy and data-flow stage"
-      className="mx-3 mt-3 shrink-0 rounded-[26px] border border-black/5 bg-[#FDFBF7] px-4 py-3.5 sm:px-5 sm:py-4 shadow-sm"
+      className="mx-3 mt-3 shrink-0 rounded-[26px] border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] px-4 py-3.5 sm:px-5 sm:py-4 shadow-sm"
     >
       {/* Top Strip — Live Narration & Track Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3">
@@ -291,13 +441,13 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
           <span className="truncate">{banner.text}</span>
         </div>
 
-        <div className="inline-flex items-center rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-canvas)] p-0.5 text-[11px]">
+        <div className="inline-flex items-center rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-canvas)] p-0.5 text-[11px] font-mono-code">
           <button
             type="button"
             onClick={() => setManualTrack("ring")}
-            className={`rounded-full px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+            className={`rounded-full px-2.5 py-1 font-semibold transition-colors cursor-pointer whitespace-nowrap ${
               activeTrack === "ring"
-                ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-xs"
+                ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-xs border border-[var(--quibble-border)]"
                 : "text-[var(--quibble-muted)] hover:text-[var(--quibble-ink)]"
             }`}
           >
@@ -306,9 +456,9 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
           <button
             type="button"
             onClick={() => setManualTrack("conduit")}
-            className={`rounded-full px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+            className={`rounded-full px-2.5 py-1 font-semibold transition-colors cursor-pointer whitespace-nowrap ${
               activeTrack === "conduit"
-                ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-xs"
+                ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-xs border border-[var(--quibble-border)]"
                 : "text-[var(--quibble-muted)] hover:text-[var(--quibble-ink)]"
             }`}
           >
@@ -319,7 +469,7 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
 
       {/* Animated Process Canvas */}
       {activeTrack === "ring" ? (
-        <div className="relative h-[188px] w-full overflow-hidden rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)]/75">
+        <div className="relative h-[188px] w-full overflow-hidden rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)]/85">
           {/* SVG Graph Layer */}
           <svg
             viewBox="0 0 680 190"
@@ -333,7 +483,7 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
               rx="235"
               ry="70"
               fill="none"
-              stroke="rgba(24,22,21,0.06)"
+              stroke={mutedGraphStroke}
               strokeWidth="1.5"
               strokeDasharray="4 5"
             />
@@ -341,13 +491,14 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
             {PERSONA_IDS.map((pid) => {
               const pt = RING_NODES[pid];
               const isCurr = activePersona === pid;
+              const accent = isLight ? pt.lightAccent : pt.darkAccent;
               return (
                 <path
                   key={pid}
                   d={`M ${pt.svgX} ${pt.svgY} Q ${(pt.svgX + 340) / 2} ${(pt.svgY + 95) / 2} 340 95`}
                   fill="none"
-                  stroke={isCurr ? pt.accentHex : "rgba(24,22,21,0.10)"}
-                  strokeOpacity={isCurr ? 0.5 : 1}
+                  stroke={isCurr ? accent : mutedGraphStroke}
+                  strokeOpacity={isCurr ? 0.55 : 1}
                   strokeWidth={isCurr ? 2 : 1}
                   strokeDasharray="4 4"
                 />
@@ -355,13 +506,13 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
             })}
 
             {/* Active Speaker Sonar Ripples & Traveling Energy Packet */}
-            {activePersonaPos && speakerCenterPath && (
+            {activePersonaPos && speakerCenterPath && activePersonaAccent && (
               <>
                 <motion.circle
                   cx={activePersonaPos.svgX}
                   cy={activePersonaPos.svgY}
                   fill="none"
-                  stroke={activePersonaPos.accentHex}
+                  stroke={activePersonaAccent}
                   strokeWidth="2"
                   initial={{ r: 22, opacity: 0.6 }}
                   animate={{ r: [22, 42], opacity: [0.6, 0] }}
@@ -371,7 +522,7 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
                   cx={activePersonaPos.svgX}
                   cy={activePersonaPos.svgY}
                   fill="none"
-                  stroke={activePersonaPos.accentHex}
+                  stroke={activePersonaAccent}
                   strokeWidth="1.5"
                   initial={{ r: 22, opacity: 0.45 }}
                   animate={{ r: [22, 38], opacity: [0.45, 0] }}
@@ -381,24 +532,24 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
                 <path
                   d={speakerCenterPath}
                   fill="none"
-                  stroke={activePersonaPos.accentHex}
+                  stroke={activePersonaAccent}
                   strokeWidth="2.4"
                   strokeDasharray="7 6"
                   className="svg-dash-flow"
                 />
-                <circle r="5" fill={activePersonaPos.accentHex}>
+                <circle r="5" fill={activePersonaAccent}>
                   <animateMotion dur="0.9s" repeatCount="indefinite" path={speakerCenterPath} />
                 </circle>
               </>
             )}
 
             {/* Rebuttal Arc Between Arguing Personas */}
-            {rebuttalArcPath && activePersonaPos && (
+            {rebuttalArcPath && activePersonaAccent && (
               <path
                 d={rebuttalArcPath}
                 fill="none"
-                stroke={activePersonaPos.accentHex}
-                strokeOpacity="0.28"
+                stroke={activePersonaAccent}
+                strokeOpacity="0.32"
                 strokeWidth="1.75"
                 strokeDasharray="5 5"
                 className="svg-dash-flow"
@@ -423,13 +574,15 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
             </div>
           </div>
 
-          {/* 5 Pastel Mascot Nodes */}
+          {/* 5 Expressive Landing Mascot Nodes */}
           {PERSONA_IDS.map((pid) => {
             const pos = RING_NODES[pid];
             const spec = PERSONA_DEFINITIONS[pid];
             const spriteTelemetry = spriteStates[pid];
             const isSpeaking = activePersona === pid;
             const isDone = phase === "completed";
+            const accent = isLight ? pos.lightAccent : pos.darkAccent;
+            const tint = isLight ? pos.lightTint : pos.darkTint;
 
             let microLabel = "sleeping";
             if (isSpeaking && activeBeat?.kind === "drafting") {
@@ -465,21 +618,23 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
               >
                 <div
                   style={{
-                    backgroundColor: isSpeaking ? pos.tintBg : "#FFFFFF",
-                    borderColor: isSpeaking ? pos.accentHex : "rgba(24,22,21,0.10)",
+                    backgroundColor: isSpeaking
+                      ? tint
+                      : isLight
+                        ? "#FFFFFF"
+                        : "#17171C",
+                    borderColor: isSpeaking
+                      ? accent
+                      : isLight
+                        ? "rgba(24,22,21,0.12)"
+                        : "rgba(255,255,255,0.14)",
                   }}
                   className="rounded-full border-2 p-1 shadow-xs transition-colors"
                 >
                   <Mascot
-                    persona={pid}
+                    variant={pid}
                     size={36}
-                    mood={
-                      pid === "dread" && phase === "hostage_locked"
-                        ? "offended"
-                        : isSpeaking
-                          ? "speaking"
-                          : "idle"
-                    }
+                    trackMouse={false}
                   />
                 </div>
                 <div className="mt-0.5 flex items-center gap-1 rounded-full border border-[var(--quibble-border)] bg-[var(--quibble-ivory)]/95 px-2 py-0.5 text-[10px] leading-none shadow-2xs whitespace-nowrap">
@@ -495,8 +650,8 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
           })}
         </div>
       ) : (
-        /* Track 2: Live 8-Hop Rube Goldberg Conduit */
-        <div className="overflow-x-auto rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)]/80 px-3 py-3">
+        /* Track 2: Minimal Multi-Color 8-Hop Rube Goldberg Conduit */
+        <div className="overflow-x-auto rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)]/85 px-3 py-3">
           <div className="relative min-w-[650px] h-[134px]">
             <svg
               viewBox="0 0 800 100"
@@ -519,6 +674,7 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
                 const detourPath = `M ${x1} 52 Q ${(x1 + x2) / 2} 8 ${x2} 52`;
                 const isCompleted =
                   nextReceipt?.status === "verified" || nextReceipt?.status === "rerouted";
+                const nextAccent = isLight ? nextNode.lightAccent : nextNode.darkAccent;
 
                 return (
                   <g key={node.hopId}>
@@ -526,14 +682,12 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
                       d={basePath}
                       fill="none"
                       stroke={
-                        isNextActive
-                          ? "#2563EB"
-                          : isCompleted
-                            ? "#15803D"
-                            : "rgba(24,22,21,0.12)"
+                        isNextActive || isCompleted
+                          ? nextAccent
+                          : mutedGraphStroke
                       }
-                      strokeOpacity={isCompleted && !isNextActive ? 0.45 : 1}
-                      strokeWidth={isNextActive ? 2.6 : 2}
+                      strokeOpacity={isCompleted && !isNextActive ? 0.35 : 1}
+                      strokeWidth={isNextActive ? 2.2 : 1.5}
                       strokeDasharray={isNextActive ? "6 5" : undefined}
                       className={isNextActive ? "svg-dash-flow" : undefined}
                     />
@@ -544,12 +698,12 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
                           d={detourPath}
                           fill="none"
                           stroke="#FF7A2F"
-                          strokeWidth="2.4"
+                          strokeWidth="2.2"
                           strokeDasharray="5 4"
                           className="svg-dash-flow"
                         />
                         {isNextActive && (
-                          <circle r="4.5" fill="#FF7A2F">
+                          <circle r="4" fill="#FF7A2F">
                             <animateMotion dur="0.7s" repeatCount="indefinite" path={detourPath} />
                           </circle>
                         )}
@@ -557,7 +711,7 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
                     )}
 
                     {isNextActive && !isRerouted && !nextSabotaged && (
-                      <circle r="5" fill="#2563EB">
+                      <circle r="4.5" fill={nextAccent}>
                         <animateMotion dur="0.65s" repeatCount="indefinite" path={basePath} />
                       </circle>
                     )}
@@ -571,19 +725,22 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
                   <path
                     d="M 8 52 L 50 52"
                     fill="none"
-                    stroke="#2563EB"
-                    strokeWidth="2.5"
+                    stroke={isLight ? CONDUIT_HOPS[0]!.lightAccent : CONDUIT_HOPS[0]!.darkAccent}
+                    strokeWidth="2.2"
                     strokeDasharray="4 4"
                     className="svg-dash-flow"
                   />
-                  <circle r="4.5" fill="#2563EB">
+                  <circle
+                    r="4"
+                    fill={isLight ? CONDUIT_HOPS[0]!.lightAccent : CONDUIT_HOPS[0]!.darkAccent}
+                  >
                     <animateMotion dur="0.6s" repeatCount="indefinite" path="M 8 52 L 50 52" />
                   </circle>
                 </>
               )}
             </svg>
 
-            {/* 8 Horizontal Conduit Nodes */}
+            {/* 8 Distinct Minimal Accent Conduit Nodes */}
             <div className="relative z-10 grid grid-cols-8 h-full">
               {CONDUIT_HOPS.map((node) => {
                 const Icon = node.icon;
@@ -593,6 +750,42 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
                 const isVerified = receipt?.status === "verified";
                 const isRerouted = receipt?.status === "rerouted";
                 const isSabotaged = sabotageByHop.get(node.hopId)?.enabled ?? false;
+                const accent = isLight ? node.lightAccent : node.darkAccent;
+                const wash = isLight ? node.lightWash : node.darkWash;
+
+                const ringBorderColor = isRerouted
+                  ? "#FF7A2F"
+                  : isSabotaged && !isVerified
+                    ? "#E11D48"
+                    : isVerified || isActive
+                      ? accent
+                      : isLight
+                        ? "rgba(24, 22, 21, 0.14)"
+                        : "rgba(255, 255, 255, 0.14)";
+
+                const ringBackground = isRerouted
+                  ? isLight
+                    ? "rgba(255, 216, 77, 0.35)"
+                    : "rgba(251, 146, 60, 0.15)"
+                  : isSabotaged && !isVerified
+                    ? isLight
+                      ? "rgba(253, 226, 235, 0.7)"
+                      : "rgba(225, 29, 72, 0.16)"
+                    : isVerified || isActive
+                      ? wash
+                      : isLight
+                        ? "#FFFFFF"
+                        : "#121216";
+
+                const iconColor = isRerouted
+                  ? "#EA580C"
+                  : isSabotaged && !isVerified
+                    ? "#E11D48"
+                    : isVerified || isActive
+                      ? accent
+                      : isLight
+                        ? "#8E8A82"
+                        : "#71717A";
 
                 return (
                   <div
@@ -602,47 +795,49 @@ export function BureaucracyStage(props: BureaucracyStageProps) {
                     <div className="relative">
                       {isActive && (
                         <motion.span
-                          initial={{ scale: 0.9, opacity: 0.7 }}
-                          animate={{ scale: [1, 1.32], opacity: [0.65, 0] }}
+                          initial={{ scale: 0.9, opacity: 0.65 }}
+                          animate={{ scale: [1, 1.32], opacity: [0.55, 0] }}
                           transition={{ duration: 1, repeat: Infinity }}
-                          className="absolute inset-0 rounded-full bg-[var(--quibble-cobalt)]/35"
+                          style={{ backgroundColor: accent }}
+                          className="absolute inset-0 rounded-full opacity-35"
                         />
                       )}
                       <div
-                        className={`relative flex h-11 w-11 items-center justify-center rounded-full border-2 transition-all ${
-                          isRerouted
-                            ? "border-[var(--quibble-tangerine)] bg-[var(--quibble-butter)]/45 text-[#9a3412]"
-                            : isVerified
-                              ? "border-[#15803d] bg-[var(--quibble-mint)]/75 text-[#14532d]"
-                              : isActive
-                                ? "border-[var(--quibble-cobalt)] bg-[var(--quibble-periwinkle)] text-[#1e3a8a] shadow-sm scale-105"
-                                : isSabotaged
-                                  ? "border-[#e11d48]/50 bg-[var(--quibble-blush)]/65 text-[#9f1239]"
-                                  : "border-[var(--quibble-border-strong)] bg-[var(--quibble-ivory)] text-[var(--quibble-muted)]"
+                        style={{
+                          borderColor: ringBorderColor,
+                          backgroundColor: ringBackground,
+                          color: iconColor,
+                        }}
+                        className={`relative flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] transition-all ${
+                          isActive ? "scale-108 shadow-xs" : ""
                         }`}
                       >
-                        <Icon size={18} weight={isVerified || isActive ? "duotone" : "regular"} aria-hidden="true" />
+                        <Icon
+                          size={17}
+                          weight={isVerified || isActive ? "duotone" : "regular"}
+                          aria-hidden="true"
+                        />
                       </div>
 
                       {isVerified && (
-                        <CheckCircle
-                          size={15}
-                          weight="fill"
-                          className="absolute -right-1 -bottom-0.5 rounded-full bg-white text-[#15803d]"
-                          aria-hidden="true"
-                        />
+                        <span
+                          style={{ color: accent }}
+                          className="absolute -right-1 -bottom-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[var(--quibble-paper)]"
+                        >
+                          <CheckCircle size={13} weight="fill" aria-hidden="true" />
+                        </span>
                       )}
                       {(isRerouted || isSabotaged) && !isVerified && (
                         <Warning
-                          size={15}
+                          size={14}
                           weight="fill"
-                          className="absolute -right-1 -bottom-0.5 rounded-full bg-white text-[var(--quibble-tangerine)]"
+                          className="absolute -right-1 -bottom-0.5 rounded-full bg-[var(--quibble-paper)] text-[#FF7A2F]"
                           aria-hidden="true"
                         />
                       )}
                     </div>
 
-                    <span className="mt-2 text-[11px] font-bold text-[var(--quibble-ink)]">
+                    <span className="mt-2 text-[11px] font-bold tracking-tight text-[var(--quibble-ink)]">
                       {node.shortLabel}
                     </span>
 

@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --canvas-bg: #08080A;
+  --card-bg: #121216;
+  --ink-primary: #FFFFFF;
+  --ink-muted: #8E8E98;
+  --ink-faint: #4A4A52;
+  --accent-lime: #CCFF00;
+}
+
+html {
+  background-color: var(--canvas-bg);
+  color: var(--ink-primary);
+  font-family: 'Bricolage Grotesque', sans-serif;
+  letter-spacing: -0.015em;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #08080A;
+  color: #FFFFFF;
+  overflow-x: hidden;
+}
+
+/* Lenis recommended CSS */
+html.lenis, html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* Custom Editorial Headline Styling in Cyber Theme */
+.font-editorial-italic {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-weight: 400;
+  color: #CCFF00;
+}
+
+/* Dark cyber mesh & grid background helper */
+.bg-grid-cyber {
+  background-size: 36px 36px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+}
+
+.bg-grid-lime {
+  background-size: 28px 28px;
+  background-image: 
+    linear-gradient(to right, rgba(204, 255, 0, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(204, 255, 0, 0.08) 1px, transparent 1px);
+}
+
+.bg-hero-cyber {
+  background: radial-gradient(circle at 50% 15%, rgba(204, 255, 0, 0.08) 0%, rgba(59, 130, 246, 0.05) 35%, #08080A 80%);
+}
+
+/* Tactile sticker shadows in dark mode */
+.sticker-shadow {
+  box-shadow: 0 4px 0 #000000;
+}
+
+.sticker-shadow-lg {
+  box-shadow: 0 8px 0 #000000;
+}
+
+.sticker-shadow-sm {
+  box-shadow: 0 2px 0 #000000;
+}
+
+/* Hide scrollbar utility */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

@@ -1,36 +1,111 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  --color-canvas: #F7F3EB;
+  --color-card: #FDFBF7;
+  --color-ink: #181615;
+  --color-ink-muted: #5E5A54;
+
+  --color-cyber-black: #08080A;
+  --color-cyber-dark: #121216;
+  --color-cyber-card: #17171C;
+  --color-cyber-border: #26262E;
+  --color-cyber-lime: #CCFF00;
+  --color-cyber-lime-muted: #8FA800;
+
+  --color-pastel-lime: #E2EE98;
+  --color-pastel-periwinkle: #C8DCFF;
+  --color-pastel-mint: #C2F2D6;
+  --color-pastel-yellow: #FFD84D;
+  --color-pastel-pink: #FDE2EB;
+  --color-pastel-purple: #E6D8FF;
+  --color-pastel-tangerine: #FF5630;
+  --color-pastel-olive: #687312;
+
+  --color-mascot-quibble: #A3B815;
+  --color-mascot-clause: #F5B82E;
+  --color-mascot-slouch: #7CB9E8;
+  --color-mascot-dread: #A855F7;
+  --color-mascot-relay: #F472B6;
+
+  --color-brand-cobalt: #2563EB;
+  --color-brand-red: #DC2626;
+
+  --shadow-sticker: 0 4px 0 #181615;
+  --shadow-sticker-lg: 0 6px 0 #181615;
+  --shadow-neon-lime: 0 0 24px rgba(204, 255, 0, 0.35);
+}
+
 :root {
   color-scheme: light;
-  --quibble-canvas: #f7f3eb;
-  --quibble-ivory: #fdfbf7;
-  --quibble-paper: #ffffff;
+  --quibble-canvas: #F7F4EB;
+  --quibble-ivory: #FDFBF7;
+  --quibble-paper: #FFFFFF;
+  --quibble-elevated: #F5F2EA;
   --quibble-ink: #181615;
-  --quibble-muted: #5c564f;
+  --quibble-muted: #5E5A54;
+  --quibble-subtle: #8E8A82;
   --quibble-border: rgba(24, 22, 21, 0.08);
   --quibble-border-strong: rgba(24, 22, 21, 0.16);
-  --quibble-cobalt: #2563eb;
-  --quibble-periwinkle: #c8dcff;
-  --quibble-mint: #c2f2d6;
-  --quibble-butter: #ffd84d;
-  --quibble-blush: #fde2eb;
-  --quibble-tangerine: #ff7a2f;
-  --quibble-violet: #7c4dff;
-  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-serif: "Instrument Serif", Georgia, serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --quibble-accent: #8F9E1E;
+  --quibble-accent-ink: #FFFFFF;
+  --quibble-cobalt: #2563EB;
+  --quibble-periwinkle: #C8DCFF;
+  --quibble-mint: #C2F2D6;
+  --quibble-butter: #FFD84D;
+  --quibble-blush: #FDE2EB;
+  --quibble-tangerine: #FF7A2F;
+  --quibble-violet: #7C4DFF;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --quibble-canvas: #08080A;
+  --quibble-ivory: #121216;
+  --quibble-paper: #17171C;
+  --quibble-elevated: #1D1D24;
+  --quibble-ink: #F4F4F6;
+  --quibble-muted: #A1A1AA;
+  --quibble-subtle: #71717A;
+  --quibble-border: rgba(255, 255, 255, 0.09);
+  --quibble-border-strong: rgba(255, 255, 255, 0.18);
+  --quibble-accent: #CCFF00;
+  --quibble-accent-ink: #08080A;
+  --quibble-cobalt: #60A5FA;
+  --quibble-periwinkle: rgba(59, 108, 246, 0.22);
+  --quibble-mint: rgba(16, 185, 129, 0.2);
+  --quibble-butter: rgba(250, 204, 21, 0.2);
+  --quibble-blush: rgba(244, 63, 94, 0.2);
+  --quibble-tangerine: #FB923C;
+  --quibble-violet: #A78BFA;
 }
 
 @layer base {
   html,
   body {
-    background-color: var(--quibble-canvas);
-    color: var(--quibble-ink);
-    font-family: var(--font-display);
+    background-color: #F7F4EB;
+    color: #181615;
+    font-family: "Bricolage Grotesque", system-ui, sans-serif;
     line-height: 1.5;
     margin: 0;
     min-block-size: 100dvh;
+    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  html.dark,
+  html.dark body {
+    background-color: #08080A;
+    color: #F4F4F6;
   }
 
   h1,
@@ -45,22 +120,75 @@
   }
 
   :where(a:any-link, button, input, textarea, select, [tabindex="0"]):focus-visible {
-    outline: 2px solid var(--quibble-cobalt);
+    outline: 2px solid var(--quibble-accent);
     outline-offset: 2px;
   }
 }
 
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+.font-editorial-italic,
 .font-serif-italic {
-  font-family: var(--font-serif);
+  font-family: "Instrument Serif", Georgia, serif;
   font-style: italic;
   font-weight: 400;
+}
+
+.font-serif-italic {
   color: var(--quibble-cobalt);
 }
 
 .font-mono-code {
-  font-family: var(--font-mono);
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/* Landing backdrop grids & gradients */
+.bg-grid-cyber {
+  background-size: 32px 32px;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+}
+
+.bg-grid-lime {
+  background-size: 40px 40px;
+  background-image:
+    linear-gradient(to right, rgba(204, 255, 0, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(204, 255, 0, 0.07) 1px, transparent 1px);
+}
+
+.bg-hero-cyber {
+  background: radial-gradient(circle at 50% 0%, rgba(204, 255, 0, 0.08) 0%, transparent 60%), #08080A;
+}
+
+.sticker-shadow {
+  box-shadow: 0 4px 0 #181615;
+}
+
+.sticker-shadow-lg {
+  box-shadow: 0 6px 0 #181615;
+}
+
+.sticker-shadow-sm {
+  box-shadow: 0 2px 0 #181615;
+}
+
+/* Workspace surfaces responding seamlessly to Light + Dark ThemeContext */
 .quibble-panel {
   background-color: var(--quibble-paper);
   border: 1px solid var(--quibble-border);
@@ -79,44 +207,49 @@
   padding: 1.5px;
   background: linear-gradient(
     135deg,
-    rgba(200, 220, 255, 0.9),
-    rgba(124, 77, 255, 0.32),
-    rgba(255, 122, 47, 0.45)
+    rgba(143, 158, 30, 0.42),
+    rgba(59, 108, 246, 0.35),
+    rgba(255, 122, 47, 0.35)
   );
   transition: box-shadow 220ms ease, transform 220ms ease;
 }
 
-.composer-halo:focus-within {
+:root.dark .composer-halo {
   background: linear-gradient(
     135deg,
-    #93b8ff,
-    #a58bff,
-    #ffb085
+    rgba(204, 255, 0, 0.52),
+    rgba(59, 108, 246, 0.4),
+    rgba(167, 139, 250, 0.38)
   );
+}
+
+.composer-halo:focus-within {
   box-shadow:
-    0 12px 36px -12px rgba(37, 99, 235, 0.22),
-    0 4px 16px -6px rgba(255, 122, 47, 0.2);
+    0 12px 36px -12px rgba(143, 158, 30, 0.25),
+    0 4px 16px -6px rgba(59, 108, 246, 0.2);
+}
+
+:root.dark .composer-halo:focus-within {
+  box-shadow:
+    0 0 28px -8px rgba(204, 255, 0, 0.28),
+    0 8px 24px -10px rgba(59, 108, 246, 0.24);
 }
 
 .ambient-orb {
-  background: radial-gradient(
-      circle at 30% 30%,
-      rgba(37, 99, 235, 0.35),
-      transparent 58%
-    ),
-    radial-gradient(
-      circle at 72% 38%,
-      rgba(124, 77, 255, 0.32),
-      transparent 56%
-    ),
-    radial-gradient(
-      circle at 52% 78%,
-      rgba(255, 122, 47, 0.36),
-      transparent 60%
-    );
+  background:
+    radial-gradient(circle at 30% 30%, rgba(143, 158, 30, 0.32), transparent 58%),
+    radial-gradient(circle at 72% 38%, rgba(59, 108, 246, 0.3), transparent 56%),
+    radial-gradient(circle at 52% 78%, rgba(255, 122, 47, 0.3), transparent 60%);
   @media (prefers-reduced-motion: no-preference) {
     animation: orb-drift 12s ease-in-out infinite alternate;
   }
+}
+
+:root.dark .ambient-orb {
+  background:
+    radial-gradient(circle at 30% 30%, rgba(204, 255, 0, 0.24), transparent 58%),
+    radial-gradient(circle at 72% 38%, rgba(59, 108, 246, 0.32), transparent 56%),
+    radial-gradient(circle at 52% 78%, rgba(168, 85, 247, 0.28), transparent 60%);
 }
 
 @keyframes orb-drift {

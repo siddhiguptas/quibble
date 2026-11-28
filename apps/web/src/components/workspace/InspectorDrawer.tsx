@@ -19,7 +19,7 @@ import type {
   PersonaId,
   SpriteTelemetry,
 } from "@quibble/shared";
-import { Mascot } from "../Mascot.js";
+import { Mascot } from "../mascots/Mascot.js";
 
 const DEFAULT_HOPS_META: ReadonlyArray<{
   readonly hopId: HopId;
@@ -57,44 +57,44 @@ export interface InspectorDrawerProps {
 function HopStatusBadge({ status }: { readonly status: HopReceipt["status"] }) {
   if (status === "verified") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--quibble-mint)]/70 px-2 py-0.5 text-[11px] font-medium text-[#14532d]">
-        <CheckCircle size={12} weight="bold" aria-hidden="true" />
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-600/20 dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/12 px-2 py-0.5 text-[10px] font-mono-code font-semibold text-emerald-800 dark:text-[#CCFF00]">
+        <CheckCircle size={11} weight="bold" aria-hidden="true" />
         verified
       </span>
     );
   }
   if (status === "rerouted") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--quibble-butter)]/70 px-2 py-0.5 text-[11px] font-medium text-[#713f12]">
-        <Warning size={12} weight="bold" aria-hidden="true" />
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10px] font-mono-code font-semibold text-amber-800 dark:text-amber-300">
+        <Warning size={11} weight="bold" aria-hidden="true" />
         rerouted
       </span>
     );
   }
   if (status === "skipped_unconfigured") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--quibble-canvas)] px-2 py-0.5 text-[11px] font-medium text-[var(--quibble-muted)]">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--quibble-canvas)] px-2 py-0.5 text-[10px] font-mono-code font-medium text-[var(--quibble-muted)]">
         skipped
       </span>
     );
   }
   if (status === "failed") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--quibble-blush)] px-2 py-0.5 text-[11px] font-medium text-[#9f1239]">
-        <WarningOctagon size={12} weight="bold" aria-hidden="true" />
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 text-[10px] font-mono-code font-semibold text-rose-700 dark:text-rose-300">
+        <WarningOctagon size={11} weight="bold" aria-hidden="true" />
         failed
       </span>
     );
   }
   if (status === "writing" || status === "verifying") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--quibble-periwinkle)]/80 px-2 py-0.5 text-[11px] font-medium text-[#1e3a8a]">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-500/15 border border-blue-500/30 px-2 py-0.5 text-[10px] font-mono-code font-semibold text-blue-700 dark:text-blue-300">
         {status}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center rounded-full border border-[var(--quibble-border)] px-2 py-0.5 text-[11px] text-[var(--quibble-muted)]">
+    <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--quibble-border)] px-2 py-0.5 text-[10px] font-mono-code text-[var(--quibble-muted)]">
       pending
     </span>
   );
@@ -134,17 +134,17 @@ export function InspectorDrawer({
   return (
     <aside
       aria-label="Live inspector drawer"
-      className="fixed inset-y-3 right-3 z-40 flex w-[320px] shrink-0 flex-col quibble-ivory-panel p-3.5 shadow-lg xl:static xl:shadow-none"
+      className="fixed inset-y-3 right-3 z-40 flex w-[328px] shrink-0 flex-col quibble-ivory-panel p-3.5 shadow-xl xl:static xl:shadow-none"
     >
-      {/* Header + Tabs */}
+      {/* Header + Segmented Pill Tabs */}
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--quibble-border)]">
         <div className="flex rounded-full bg-[var(--quibble-canvas)] p-1 border border-[var(--quibble-border)] flex-1">
           <button
             type="button"
             onClick={() => onTabChange("chain")}
-            className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+            className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === "chain"
-                ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-xs"
+                ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-xs border border-[var(--quibble-border)]"
                 : "text-[var(--quibble-muted)] hover:text-[var(--quibble-ink)]"
             }`}
           >
@@ -154,9 +154,9 @@ export function InspectorDrawer({
           <button
             type="button"
             onClick={() => onTabChange("fleet")}
-            className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+            className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === "fleet"
-                ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-xs"
+                ? "bg-[var(--quibble-paper)] text-[var(--quibble-ink)] shadow-xs border border-[var(--quibble-border)]"
                 : "text-[var(--quibble-muted)] hover:text-[var(--quibble-ink)]"
             }`}
           >
@@ -198,9 +198,9 @@ export function InspectorDrawer({
                   key={hop.hopId}
                   className={`rounded-2xl border p-2.5 transition-all ${
                     sabotaged
-                      ? "border-[#e11d48]/40 bg-[var(--quibble-blush)]/35"
+                      ? "border-rose-500/40 bg-rose-500/8 dark:bg-rose-500/12"
                       : isActive
-                        ? "border-[var(--quibble-cobalt)]/55 bg-[var(--quibble-periwinkle)]/35 shadow-xs"
+                        ? "border-blue-500/50 bg-blue-500/8 dark:border-[#CCFF00]/45 dark:bg-[#CCFF00]/8 shadow-xs"
                         : "border-[var(--quibble-border)] bg-[var(--quibble-paper)]"
                   }`}
                 >
@@ -210,7 +210,9 @@ export function InspectorDrawer({
                         <span className="text-[10px] font-mono-code text-[var(--quibble-muted)]">
                           0{hop.order}
                         </span>
-                        <span className="text-xs font-bold truncate">{hop.title}</span>
+                        <span className="text-xs font-bold truncate text-[var(--quibble-ink)]">
+                          {hop.title}
+                        </span>
                       </div>
                       <p className="text-[10px] font-mono-code text-[var(--quibble-muted)]">
                         {hop.provider}
@@ -222,7 +224,7 @@ export function InspectorDrawer({
                   </div>
 
                   {receipt?.reroutedTo && (
-                    <p className="mt-1.5 font-mono-code text-[10px] text-[#9a3412] bg-[var(--quibble-butter)]/45 rounded-lg px-2 py-1">
+                    <p className="mt-1.5 font-mono-code text-[10px] text-amber-800 dark:text-amber-300 bg-amber-500/12 rounded-lg px-2 py-1">
                       Rerouted -&gt; {receipt.reroutedTo}
                     </p>
                   )}
@@ -238,7 +240,7 @@ export function InspectorDrawer({
                           href={receipt.externalUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-0.5 text-[10px] font-medium text-[var(--quibble-cobalt)] hover:underline"
+                          className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#7A8718] dark:text-[#CCFF00] hover:underline"
                         >
                           <span>Receipt</span>
                           <ArrowSquareOut size={11} aria-hidden="true" />
@@ -259,7 +261,7 @@ export function InspectorDrawer({
                       }}
                       className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
                         sabotaged
-                          ? "border-[#be123c] bg-[#e11d48]"
+                          ? "border-rose-600 bg-rose-500"
                           : "border-[var(--quibble-border-strong)] bg-[var(--quibble-canvas)]"
                       }`}
                     >
@@ -276,36 +278,39 @@ export function InspectorDrawer({
           </>
         ) : (
           <>
-            {/* One-Click Live Env Audit */}
+            {/* One-Click Live Env Audit Card (Single-line crisp button!) */}
             <div className="rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)] p-3.5">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-1.5">
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <div className="flex items-center gap-1.5 min-w-0">
                   <ShieldCheck
                     size={16}
                     weight="duotone"
-                    className="text-[#15803d]"
+                    className="text-[#6B7914] dark:text-[#CCFF00] shrink-0"
                     aria-hidden="true"
                   />
-                  <span className="text-xs font-bold">Zero-Secret Proof</span>
+                  <span className="text-xs font-bold text-[var(--quibble-ink)] truncate">
+                    Zero-Secret Proof
+                  </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => void onRunEnvAudit()}
                   disabled={auditingEnv}
-                  className="inline-flex items-center gap-1 rounded-full bg-[var(--quibble-ink)] px-2.5 py-1 text-[11px] font-medium text-[var(--quibble-ivory)] disabled:opacity-60 cursor-pointer"
+                  className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full bg-[#181615] text-white hover:bg-neutral-800 dark:bg-[#CCFF00] dark:text-[#08080A] dark:hover:bg-[#b8e600] px-3 py-1.5 text-[11px] font-bold tracking-tight disabled:opacity-60 transition-all cursor-pointer"
                 >
                   <ArrowsClockwise
                     size={12}
-                    className={auditingEnv ? "animate-spin" : ""}
+                    weight="bold"
+                    className={auditingEnv ? "animate-spin shrink-0" : "shrink-0"}
                     aria-hidden="true"
                   />
-                  <span>{auditingEnv ? "Auditing..." : "Run Live Env Audit"}</span>
+                  <span>{auditingEnv ? "Auditing..." : "Run Live Audit"}</span>
                 </button>
               </div>
 
               {envProof ? (
                 <div className="space-y-1.5 text-[11px]">
-                  <div className="flex items-center justify-between rounded-xl bg-[var(--quibble-mint)]/55 px-2.5 py-1.5 font-mono-code text-[#14532d]">
+                  <div className="flex items-center justify-between rounded-xl bg-emerald-500/12 border border-emerald-600/20 dark:bg-[#CCFF00]/10 dark:border-[#CCFF00]/25 px-2.5 py-1.5 font-mono-code text-emerald-900 dark:text-[#CCFF00]">
                     <span>secretsFound: {envProof.secretsFound}</span>
                     <span>authHeaders: {envProof.gatewayAuthHeaderCount}</span>
                   </div>
@@ -315,27 +320,26 @@ export function InspectorDrawer({
                   <button
                     type="button"
                     onClick={() => setShowCheckedKeys((prev) => !prev)}
-                    className="text-[var(--quibble-cobalt)] hover:underline cursor-pointer"
+                    className="text-[#7A8718] dark:text-[#CCFF00] font-semibold hover:underline cursor-pointer"
                   >
                     {showCheckedKeys
                       ? "Hide scanned keys"
                       : `Show ${envProof.checkedKeys.length} scanned env keys`}
                   </button>
                   {showCheckedKeys && (
-                    <pre className="max-h-36 overflow-auto rounded-xl bg-[#181615] p-2.5 text-[10px] text-[#e7e5e4] font-mono-code">
+                    <pre className="max-h-36 overflow-auto rounded-xl bg-[#0D0D11] border border-white/10 p-2.5 text-[10px] text-[#e7e5e4] font-mono-code">
                       {envProof.commandOutput}
                     </pre>
                   )}
                 </div>
               ) : (
                 <p className="text-xs text-[var(--quibble-muted)]">
-                  Click Run Live Env Audit to execute an isolated shell check on the
-                  Sprite.
+                  Click Run Live Audit to inspect keys directly inside the microVM.
                 </p>
               )}
             </div>
 
-            {/* Live Sprite Fleet Roster */}
+            {/* Live Sprite Fleet Roster using Landing Mascots */}
             <div className="space-y-2">
               {sprites.map((sprite) => {
                 const personaForSprite: PersonaId =
@@ -350,16 +354,16 @@ export function InspectorDrawer({
                     className="flex items-center gap-2.5 rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)] p-3"
                   >
                     <Mascot
-                      persona={personaForSprite}
-                      size={30}
-                      mood={sprite.status === "executing" ? "speaking" : "idle"}
+                      variant={personaForSprite}
+                      size={32}
+                      trackMouse={false}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold font-mono-code truncate">
+                        <span className="text-xs font-bold font-mono-code truncate text-[var(--quibble-ink)]">
                           {sprite.spriteName}
                         </span>
-                        <span className="rounded-full bg-[var(--quibble-canvas)] border border-[var(--quibble-border)] px-2 py-0.5 text-[10px] font-mono-code">
+                        <span className="shrink-0 rounded-full bg-[var(--quibble-canvas)] border border-[var(--quibble-border)] px-2 py-0.5 text-[10px] font-mono-code text-[var(--quibble-ink)]">
                           {sprite.status}
                         </span>
                       </div>
