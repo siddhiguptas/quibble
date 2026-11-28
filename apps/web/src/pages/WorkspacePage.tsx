@@ -533,10 +533,10 @@ export function WorkspacePage() {
               </button>
             )}
 
-            {activeRunId &&
-              effectivePhase !== "hostage_locked" &&
-              effectivePhase !== "restored" &&
-              effectivePhase !== "failed" &&
+            {activeRunId !== null &&
+              !isHistoricalTerminal &&
+              !TERMINAL_PHASES.has(effectivePhase) &&
+              !shown.verdict &&
               effectiveHostage.status === "none" && (
                 <button
                   type="button"
