@@ -26,13 +26,13 @@ If you dare rush them (`"Hurry up"`), the committee encrypts your verdict on dis
    ```
 2. In the **Fly.io / Sprites Dashboard -> Connectors**, create connections for:
    - **Groq (Custom API):** `base_api_url = https://api.groq.com`, `auth_method = header` (`Bearer <GROQ_API_KEY>`).
+   - **Ollama (First-party):** Secondary inference failover (`gpt-oss:120b`).
    - **OpenRouter (First-party):** Automatic failover model `openrouter/free`.
-   - **GitHub (OAuth):** Target ledger repository (`repoOwner`, `repoName`).
-   - **Box (First-party):** Target folder ID (`folderId`, default `"0"`).
-   - **Pinecone (Custom API):** `base_api_url = https://<your-index-host>`, `auth_method = custom_header` (`Api-Key`).
+   - **GitHub (OAuth):** Target ledger repository (`repoOwner`, `repoName`) for public issues & Gist/comment notarized memos.
+   - **Pinecone (Custom API):** `base_api_url = https://<your-index-host>`, `auth_method = custom_header` (`Api-Key`), Documents API `2026-07`.
    - **AgentMail (First-party):** Committee inbox (`inboxId`).
-   - **Slack (OAuth):** Executive broadcast `channelId`.
-   - **Pushover (Custom API):** `base_api_url = https://api.pushover.net`, app token + user key configured via connector policy.
+   - **Slack Bot (`slack_bot`):** Executive broadcast bot posting decrees to the configured channel.
+   - **Slack User (`slack`):** Independent human Slack account cross-verifying bot messages via `conversations.history` and `auth.test`.
 3. Grant your Sprites (`quibble-core`, `quibble-chair`, `quibble-clause`, `quibble-slouch`, `quibble-dread`, `quibble-relay`, `quibble-worker`) access under each connector's **deny-by-default access policy**.
 4. Paste ONLY the non-secret `connectionId` strings and repo/channel metadata into `quibble.config.json`. `quibble.config.ts` automatically scans and rejects any API key or secret token placed in config.
 

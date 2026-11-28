@@ -22,12 +22,12 @@ function makeFullyConfiguredTestConfig(base: Readonly<QuibbleConfig>): QuibbleCo
   cloned.connectors.openrouter.connectionId = "conn_openrouter_live";
   cloned.connectors.pinecone.connectionId = "conn_pinecone_live";
   cloned.connectors.github.connectionId = "conn_github_live";
-  cloned.connectors.box.connectionId = "conn_box_live";
-  cloned.connectors.box.enabled = true;
-  cloned.connectors.slack.connectionId = "conn_slack_live";
+  cloned.connectors.slack_bot.connectionId = "conn_slack_bot_live";
+  cloned.connectors.slack_bot.channelId = "C0CM7FB3Y8P";
+  cloned.connectors.slack_bot.enabled = true;
+  cloned.connectors.slack.connectionId = "conn_slack_user_live";
+  cloned.connectors.slack.channelId = "C0CM7FB3Y8P";
   cloned.connectors.slack.enabled = true;
-  cloned.connectors.pushover.connectionId = "conn_pushover_live";
-  cloned.connectors.pushover.enabled = true;
   cloned.connectors.agentmail.connectionId = "conn_agentmail_live";
   return cloned;
 }
@@ -39,12 +39,10 @@ function makeUnconfiguredTestConfig(base: Readonly<QuibbleConfig>): QuibbleConfi
   cloned.connectors.openrouter.connectionId = "conn_openrouter_unconfigured";
   cloned.connectors.pinecone.connectionId = "conn_pinecone_unconfigured";
   cloned.connectors.github.connectionId = "conn_github_unconfigured";
-  cloned.connectors.box.connectionId = "conn_box_unconfigured";
-  cloned.connectors.box.enabled = false;
+  cloned.connectors.slack_bot.connectionId = "conn_slack_bot_unconfigured";
+  cloned.connectors.slack_bot.enabled = false;
   cloned.connectors.slack.connectionId = "conn_slack_unconfigured";
   cloned.connectors.slack.enabled = false;
-  cloned.connectors.pushover.connectionId = "conn_pushover_unconfigured";
-  cloned.connectors.pushover.enabled = false;
   cloned.connectors.agentmail.connectionId = "conn_agentmail_unconfigured";
   return cloned;
 }
@@ -122,10 +120,52 @@ function createFullChainMockFetch(state: {
         );
       }
       if (method === "POST" && url.endsWith("/issues/42/comments")) {
-        return new Response(JSON.stringify({ id: 500 }), {
-          status: 201,
-          headers: { "content-type": "application/json" },
-        });
+        return new Response(
+          JSON.stringify({
+            id: 500,
+            html_url: "https://github.com/quibble-committee/quibble-public-ledger/issues/42#issuecomment-500",
+            body: "Notarized 1-Page Committee Memo",
+          }),
+          {
+            status: 201,
+            headers: { "content-type": "application/json" },
+          },
+        );
+      }
+      if (method === "POST" && url.endsWith("/gists")) {
+        return new Response(
+          JSON.stringify({
+            id: "gist_quibble_77",
+            html_url: "https://gist.github.com/quibble-committee/gist_quibble_77",
+            files: {
+              "quibble-memo-run_chain_1.md": {
+                filename: "quibble-memo-run_chain_1.md",
+                size: 120,
+              },
+            },
+          }),
+          { status: 201, headers: { "content-type": "application/json" } },
+        );
+      }
+      if (method === "GET" && url.includes("/gists/gist_quibble_77")) {
+        return new Response(
+          JSON.stringify({
+            id: "gist_quibble_77",
+            html_url: "https://gist.github.com/quibble-committee/gist_quibble_77",
+            files: {
+              "quibble-memo-run_chain_1.md": {
+                filename: "quibble-memo-run_chain_1.md",
+                size: 120,
+                content: "# Notarized Memo",
+              },
+              "quibble-memo.md": {
+                filename: "quibble-memo.md",
+                size: 120,
+              },
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
       }
       if (method === "PATCH" && url.endsWith("/issues/42")) {
         state.issueState = "closed";
@@ -150,37 +190,19 @@ function createFullChainMockFetch(state: {
       }
     }
 
-    if (url.includes("/box/")) {
-      if (method === "POST" && url.endsWith("/2.0/files/content")) {
+    if (url.includes("/slack_bot/") || url.includes("/slack/")) {
+      if (url.includes("/conversations.list")) {
         return new Response(
           JSON.stringify({
-            entries: [
-              {
-                id: "box_file_77",
-                name: "quibble-memo.md",
-                sha1: "a94a8fe5ccb19ba61c4c0873d391e987982fbbd3",
-              },
-            ],
-          }),
-          { status: 201, headers: { "content-type": "application/json" } },
-        );
-      }
-      if (method === "GET" && url.includes("/2.0/files/box_file_77")) {
-        return new Response(
-          JSON.stringify({
-            id: "box_file_77",
-            name: "quibble-memo.md",
-            sha1: "a94a8fe5ccb19ba61c4c0873d391e987982fbbd3",
+            ok: true,
+            channels: [{ id: "C0CM7FB3Y8P", name: "quibble-committee", is_general: false, is_member: true }],
           }),
           { status: 200, headers: { "content-type": "application/json" } },
         );
       }
-    }
-
-    if (url.includes("/slack/")) {
       if (method === "POST" && url.endsWith("/chat.postMessage")) {
         return new Response(
-          JSON.stringify({ ok: true, ts: "1700000000.000100", channel: "C00000000" }),
+          JSON.stringify({ ok: true, ts: "1700000000.000100", channel: "C0CM7FB3Y8P" }),
           { status: 200, headers: { "content-type": "application/json" } },
         );
       }
@@ -188,18 +210,22 @@ function createFullChainMockFetch(state: {
         return new Response(
           JSON.stringify({
             ok: true,
-            messages: [{ ts: "1700000000.000100", text: "Executive Decision" }],
+            messages: [
+              {
+                ts: "1700000000.000100",
+                text: "[quibble run_chain_1] Executive Decree: Use display: grid; place-items: center;.",
+              },
+            ],
           }),
           { status: 200, headers: { "content-type": "application/json" } },
         );
       }
-    }
-
-    if (url.includes("/conn_pushover_live/")) {
-      return new Response(
-        JSON.stringify({ status: 1, request: "po_req_888" }),
-        { status: 200, headers: { "content-type": "application/json" } },
-      );
+      if (method === "GET" && url.includes("/auth.test")) {
+        return new Response(
+          JSON.stringify({ ok: true, user: "siddhigupta811", user_id: "U0CMSHP5Q20", team: "quibble-space" }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
     }
 
     // LLM calls (Groq primary)
@@ -306,7 +332,121 @@ test("ChainEngine verifies all 8 sequential Fly Connector hops with write-then-r
     assert.equal(mockState.issueState, "closed");
     assert.ok(mockState.authHeadersSeen.every((h) => h === null));
     assert.equal(receipts[3]?.externalUrl, "https://github.com/quibble-committee/quibble-public-ledger/issues/42");
-    assert.equal(receipts[4]?.externalUrl, "https://app.box.com/file/box_file_77");
+    assert.equal(receipts[4]?.externalUrl, "https://gist.github.com/quibble-committee/gist_quibble_77");
+    assert.equal(receipts[5]?.hopId, "slack-bot-decree");
+    assert.equal(receipts[6]?.hopId, "slack-user-audit");
+    assert.ok(receipts[6]?.deadpanNote.includes("Bot decree independently audited by connected human Slack account"));
+  } finally {
+    store.close();
+    await fsp.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("ChainEngine handles GitHub Gist 404 fallback to issue comment and Slack Bot join/user fallback", async () => {
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "quibble-fallbacks-"));
+  const store = new SqliteStateStore(path.join(tmpDir, "state.db"));
+
+  try {
+    const cfg = makeFullyConfiguredTestConfig(loadQuibbleConfig());
+    let joinAttempted = false;
+    let botPostCount = 0;
+
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url =
+        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      const method = init?.method ?? "GET";
+
+      if (url.includes("/agentmail/")) {
+        if (method === "GET") {
+          return new Response(JSON.stringify({ messages: [] }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ message_id: "am_fb_1" }), { status: 200 });
+      }
+      if (url.includes("/conn_pinecone_live/")) {
+        if (url.includes("/search")) return new Response(JSON.stringify({ matches: [] }), { status: 200 });
+        if (url.includes("/upsert")) return new Response(JSON.stringify({ upserted_count: 1 }), { status: 202 });
+        return new Response(JSON.stringify({ totalVectorCount: 1, namespaces: { quibble: { vectorCount: 1 } } }), { status: 200 });
+      }
+      if (url.includes("/github/")) {
+        if (method === "POST" && url.endsWith("/issues")) {
+          return new Response(JSON.stringify({ number: 7, html_url: "https://github.com/o/r/issues/7", state: "open" }), { status: 201 });
+        }
+        if (method === "POST" && url.endsWith("/gists")) {
+          return new Response(JSON.stringify({ message: "Not Found" }), { status: 404 });
+        }
+        if (method === "POST" && url.endsWith("/issues/7/comments")) {
+          return new Response(JSON.stringify({ id: 901, html_url: "https://github.com/o/r/issues/7#issuecomment-901", body: "Memo run_fb_1" }), { status: 201 });
+        }
+        if (method === "GET" && url.endsWith("/issues/comments/901")) {
+          return new Response(JSON.stringify({ id: 901, html_url: "https://github.com/o/r/issues/7#issuecomment-901", body: "Notarized Memo run_fb_1" }), { status: 200 });
+        }
+        if (method === "PATCH" && url.endsWith("/issues/7")) {
+          return new Response(JSON.stringify({ number: 7, html_url: "https://github.com/o/r/issues/7", state: "closed" }), { status: 200 });
+        }
+        if (method === "GET" && url.endsWith("/issues/7")) {
+          return new Response(JSON.stringify({ number: 7, html_url: "https://github.com/o/r/issues/7", state: "closed" }), { status: 200 });
+        }
+      }
+      if (url.includes("/slack_bot/")) {
+        if (url.endsWith("/chat.postMessage")) {
+          botPostCount += 1;
+          return new Response(JSON.stringify({ ok: false, error: "not_in_channel" }), { status: 200 });
+        }
+        if (url.endsWith("/conversations.join")) {
+          joinAttempted = true;
+          return new Response(JSON.stringify({ ok: false, error: "missing_scope" }), { status: 200 });
+        }
+      }
+      if (url.includes("/slack/")) {
+        if (url.endsWith("/chat.postMessage")) {
+          return new Response(JSON.stringify({ ok: true, ts: "1700000001.000200", channel: "C0CM7FB3Y8P" }), { status: 200 });
+        }
+        if (url.includes("/conversations.history")) {
+          return new Response(
+            JSON.stringify({ ok: true, messages: [{ ts: "1700000001.000200", text: "[quibble run_fb_1] decree" }] }),
+            { status: 200 },
+          );
+        }
+        if (url.includes("/auth.test")) {
+          return new Response(JSON.stringify({ ok: true, user: "siddhigupta811" }), { status: 200 });
+        }
+      }
+      return new Response(JSON.stringify({}), { status: 404 });
+    };
+
+    const gateway = new GatewayClient(cfg, { fetchImpl: mockFetch, sleepImpl: async () => undefined });
+    const chainEngine = new ChainEngine({
+      config: cfg,
+      gateway,
+      store,
+      eventBus: new RunEventBus(store),
+      artifactsDir: path.join(tmpDir, "artifacts"),
+    });
+
+    store.createRun({ runId: "run_fb_1", prompt: "Buy coffee", executionMode: "local-isolated", phase: "dispatching_chain" });
+    const receipts = await chainEngine.executeChain({
+      runId: "run_fb_1",
+      prompt: "Buy coffee",
+      executionMode: "local-isolated",
+      verdict: {
+        oneLineAnswer: "Buy coffee.",
+        formalMemoMarkdown: "# Memo\nBuy coffee.",
+        absurdityJustification: "Committee insisted.",
+        impatienceDetected: false,
+      },
+      turns: [],
+      verification: null,
+    });
+
+    assert.equal(joinAttempted, true);
+    assert.equal(botPostCount, 2);
+    assert.equal(receipts[4]?.hopId, "github-notarize-gist");
+    assert.equal(receipts[4]?.status, "verified");
+    assert.equal(receipts[4]?.externalUrl, "https://github.com/o/r/issues/7#issuecomment-901");
+    assert.equal(receipts[5]?.hopId, "slack-bot-decree");
+    assert.equal(receipts[5]?.status, "verified");
+    assert.equal(receipts[6]?.hopId, "slack-user-audit");
+    assert.equal(receipts[6]?.status, "verified");
   } finally {
     store.close();
     await fsp.rm(tmpDir, { recursive: true, force: true });
@@ -330,8 +470,8 @@ test("ChainEngine skips unconfigured connectors gracefully and reroutes sabotage
       artifactsDir,
     });
 
-    // Sabotage Hop 5 (box-notarize-memo) even when Box isn't configured locally
-    gateway.setHopSabotage("box-notarize-memo", true, "http_503");
+    // Sabotage Hop 5 (github-notarize-gist) even when GitHub isn't configured locally
+    gateway.setHopSabotage("github-notarize-gist", true, "http_503");
 
     store.createRun({
       runId: "run_chaos_1",
@@ -383,12 +523,12 @@ test("ChainEngine skips unconfigured connectors gracefully and reroutes sabotage
     assert.equal(receipts[2]?.status, "skipped_unconfigured");
     assert.equal(receipts[4]?.status, "rerouted");
     assert.equal(receipts[4]?.reroutedTo, "local-notarized-archive");
-    assert.ok(fs.existsSync(path.join(artifactsDir, "run_chaos_1-box-notarize-memo-fallback.json")));
+    assert.ok(fs.existsSync(path.join(artifactsDir, "run_chaos_1-github-notarize-gist-fallback.json")));
     assert.ok(
       events.some(
         (e) =>
           e.type === "chain:reroute" &&
-          e.hopId === "box-notarize-memo" &&
+          e.hopId === "github-notarize-gist" &&
           e.panicMessage.includes("ARTICLE 9 CONTINGENCY"),
       ),
     );
@@ -450,7 +590,7 @@ test("Fastify HTTP, SSE replay, Fleet, Chaos, and Static SPA routes work end-to-
     const sabotageRes = await fetch(`${address}/api/chaos/sabotage`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ hopId: "slack-briefing", enabled: true }),
+      body: JSON.stringify({ hopId: "slack-bot-decree", enabled: true }),
     });
     assert.equal(sabotageRes.status, 200);
     const chaosGet = await fetch(`${address}/api/chaos`);
@@ -487,14 +627,14 @@ test("Fastify HTTP, SSE replay, Fleet, Chaos, and Static SPA routes work end-to-
     };
     assert.ok(listJson.today.some((r) => r.runId === created.runId));
 
-    // Verify GET /api/runs/:id has 8 hop receipts including rerouted slack-briefing
+    // Verify GET /api/runs/:id has 8 hop receipts including rerouted slack-bot-decree
     const detailRes = await fetch(`${address}/api/runs/${created.runId}`);
     const detail = (await detailRes.json()) as {
       hops: Array<{ hopId: string; status: string }>;
     };
     assert.equal(detail.hops.length, 8);
     assert.equal(
-      detail.hops.find((h) => h.hopId === "slack-briefing")?.status,
+      detail.hops.find((h) => h.hopId === "slack-bot-decree")?.status,
       "rerouted",
     );
 

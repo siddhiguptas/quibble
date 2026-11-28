@@ -13,22 +13,21 @@ export const CONNECTOR_KEYS = [
   "ollama",
   "openrouter",
   "github",
-  "box",
   "pinecone",
   "agentmail",
+  "slack_bot",
   "slack",
-  "pushover",
 ] as const;
 
 export const HOP_IDS = [
-  "intake-agentmail",
+  "intake-verify",
   "llm-consensus",
   "pinecone-precedent",
   "github-open-issue",
-  "box-notarize-memo",
-  "slack-briefing",
-  "pushover-alert",
-  "agentmail-deliver",
+  "github-notarize-gist",
+  "slack-bot-decree",
+  "slack-user-audit",
+  "agentmail-deliver-and-close",
 ] as const;
 
 export const PersonaIdSchema = z.enum(PERSONA_IDS);

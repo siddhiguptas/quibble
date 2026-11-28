@@ -29,7 +29,7 @@ test("quibble.config loads root metadata and rejects embedded secrets", async ()
   const config = loadQuibbleConfig();
   assert.equal(config.app.name, "quibble");
   assert.equal(Object.isFrozen(config), true);
-  assert.equal(Object.keys(config.connectors).length, 9);
+  assert.equal(Object.keys(config.connectors).length, 8);
   assert.equal(Object.keys(config.sprites.personas).length, 5);
 
   const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "quibble-cfg-"));

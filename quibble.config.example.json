@@ -80,17 +80,9 @@
       "provider": "github",
       "connectionId": "conn_github_replace_me",
       "enabled": true,
-      "displayName": "GitHub Public Record",
+      "displayName": "GitHub Public Record & Gists",
       "repoOwner": "your-github-handle",
       "repoName": "quibble-ledger",
-      "timeoutMs": 15000
-    },
-    "box": {
-      "provider": "box",
-      "connectionId": "conn_box_unconfigured",
-      "enabled": false,
-      "displayName": "Box Notarized Archive",
-      "folderId": "0",
       "timeoutMs": 15000
     },
     "pinecone": {
@@ -113,20 +105,20 @@
       "defaultRecipient": "petitioner@example.com",
       "timeoutMs": 15000
     },
-    "slack": {
-      "provider": "slack",
-      "connectionId": "conn_slack_unconfigured",
-      "enabled": false,
-      "displayName": "Slack Executive Broadcast",
+    "slack_bot": {
+      "provider": "slack_bot",
+      "connectionId": "conn_slack_bot_replace_me",
+      "enabled": true,
+      "displayName": "Slack Bot Executive Broadcaster",
       "channelId": "C00000000",
       "timeoutMs": 10000
     },
-    "pushover": {
-      "provider": "custom_api",
-      "connectionId": "conn_pushover_unconfigured",
-      "enabled": false,
-      "displayName": "Pushover Physical Pager",
-      "routingGroup": "committee-pager",
+    "slack": {
+      "provider": "slack",
+      "connectionId": "conn_slack_user_replace_me",
+      "enabled": true,
+      "displayName": "Slack User Independent Auditor",
+      "channelId": "C00000000",
       "timeoutMs": 10000
     }
   }

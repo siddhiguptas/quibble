@@ -76,28 +76,58 @@ const GitHubIssueSchema = z.object({
   title: z.string().optional(),
 });
 
-const BoxUploadSchema = z.object({
-  entries: z
+const GitHubGistSchema = z.object({
+  id: z.string().min(1),
+  html_url: z.string().url(),
+  files: z.record(
+    z.string(),
+    z.object({
+      filename: z.string().optional(),
+      size: z.number().int().nonnegative().optional(),
+      content: z.string().optional(),
+    }),
+  ),
+});
+
+const GitHubIssueCommentSchema = z.object({
+  id: z.number().int().positive(),
+  html_url: z.string().url(),
+  body: z.string().optional(),
+});
+
+const SlackAuthTestSchema = z.object({
+  ok: z.boolean(),
+  user: z.string().optional(),
+  user_id: z.string().optional(),
+  team: z.string().optional(),
+  error: z.string().optional(),
+});
+
+const SlackChannelsListSchema = z.object({
+  ok: z.boolean(),
+  channels: z
     .array(
       z.object({
         id: z.string(),
-        name: z.string(),
-        sha1: z.string().optional(),
+        name: z.string().optional(),
+        is_general: z.boolean().optional(),
+        is_member: z.boolean().optional(),
       }),
     )
-    .min(1),
-});
-
-const BoxFileInfoSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  sha1: z.string().optional(),
+    .default([]),
+  error: z.string().optional(),
 });
 
 const SlackPostSchema = z.object({
   ok: z.boolean(),
   ts: z.string().optional(),
   channel: z.string().optional(),
+  error: z.string().optional(),
+});
+
+const SlackJoinSchema = z.object({
+  ok: z.boolean(),
+  channel: z.object({ id: z.string() }).optional(),
   error: z.string().optional(),
 });
 
@@ -108,15 +138,12 @@ const SlackHistorySchema = z.object({
       z.object({
         ts: z.string().optional(),
         text: z.string().optional(),
+        user: z.string().optional(),
+        bot_id: z.string().optional(),
       }),
     )
     .default([]),
-});
-
-const PushoverSendSchema = z.object({
-  status: z.number().int(),
-  request: z.string(),
-  receipt: z.string().optional(),
+  error: z.string().optional(),
 });
 
 export interface HopWriteOutcome<TWrite = unknown> {
@@ -159,8 +186,11 @@ export interface ChainExecutionContext {
   readonly lastLlmProvider: LLMProvider;
   githubIssueNumber: number | null;
   githubIssueUrl: string | null;
-  boxFileId: string | null;
-  boxFileUrl: string | null;
+  notarizedMemoRef: string | null;
+  notarizedMemoUrl: string | null;
+  slackChannelId: string | null;
+  slackMessageTs: string | null;
+  slackMessageText: string | null;
   agentMailIntakeRef: string | null;
 }
 
@@ -255,8 +285,11 @@ export class ChainEngine {
       lastLlmProvider: lastTurnProvider,
       githubIssueNumber: null,
       githubIssueUrl: null,
-      boxFileId: null,
-      boxFileUrl: null,
+      notarizedMemoRef: null,
+      notarizedMemoUrl: null,
+      slackChannelId: null,
+      slackMessageTs: null,
+      slackMessageText: null,
       agentMailIntakeRef: null,
     };
 
@@ -502,17 +535,50 @@ export class ChainEngine {
     const gateway = this.deps.gateway;
     const store = this.deps.store;
 
+    const resolveSlackChannel = async (
+      connector: "slack_bot" | "slack",
+      hopId: HopId,
+      configuredChannelId: string,
+      timeoutMs: number,
+    ): Promise<string> => {
+      const trimmed = configuredChannelId.trim();
+      if (trimmed.length > 0 && trimmed !== "C00000000") {
+        return trimmed;
+      }
+      const listRes = await gateway.request({
+        connector,
+        hopId,
+        path: "conversations.list",
+        method: "GET",
+        query: { types: "public_channel", limit: 30 },
+        timeoutMs,
+        responseSchema: SlackChannelsListSchema,
+      });
+      if (!listRes.data.ok) {
+        throw new Error(`Slack conversations.list failed: ${listRes.data.error ?? "unknown error"}`);
+      }
+      const candidate =
+        listRes.data.channels.find((c) => c.is_general && c.is_member) ??
+        listRes.data.channels.find((c) => c.is_member) ??
+        listRes.data.channels.find((c) => c.is_general) ??
+        listRes.data.channels[0];
+      if (!candidate?.id) {
+        throw new Error("No accessible public Slack channel discovered via conversations.list");
+      }
+      return candidate.id;
+    };
+
     const hop1: ConnectorHop<{ mode: "agentmail" | "web"; ref: string; subject: string }> = {
       ...HOP_DEFINITIONS[0]!,
       execute: async (ctx) => {
-        this.assertNotSabotaged("intake-agentmail", "agentmail");
+        this.assertNotSabotaged("intake-verify", "agentmail");
         const cfg = getConnectorConfig(config, "agentmail");
         const started = performance.now();
 
         if (isConnectorConfigured(cfg)) {
           const res = await gateway.request({
             connector: "agentmail",
-            hopId: "intake-agentmail",
+            hopId: "intake-verify",
             path: `v0/inboxes/${encodeURIComponent(cfg.inboxId)}/messages`,
             query: { limit: 5 },
             method: "GET",
@@ -543,7 +609,7 @@ export class ChainEngine {
       },
       verifyReadBack: async (ctx, writeResult) => {
         const started = performance.now();
-        if (gateway.isCorruptReadbackSabotaged("agentmail", "intake-agentmail")) {
+        if (gateway.isCorruptReadbackSabotaged("agentmail", "intake-verify")) {
           throw new Error("Sabotaged read-back checksum mismatch on intake docket");
         }
         const runRecord = store.getRunRecord(ctx.runId);
@@ -565,7 +631,7 @@ export class ChainEngine {
         const ledger = await writeFallbackLedgerArtifact(
           ctx.artifactsDir,
           ctx.runId,
-          "intake-agentmail",
+          "intake-verify",
           { fallback: "sqlite-intake-docket", prompt: ctx.prompt },
         );
         return {
@@ -967,95 +1033,196 @@ export class ChainEngine {
       },
     };
 
-    const hop5: ConnectorHop<{ fileId: string; name: string; sha1: string | null }> = {
+    const hop5: ConnectorHop<{
+      mode: "gist" | "issue_comment";
+      refId: string;
+      owner: string;
+      repo: string;
+      fileName: string;
+      byteLength: number;
+      htmlUrl: string;
+    }> = {
       ...HOP_DEFINITIONS[4]!,
       execute: async (ctx) => {
-        this.assertNotSabotaged("box-notarize-memo", "box");
-        const cfg = getConnectorConfig(config, "box");
+        this.assertNotSabotaged("github-notarize-gist", "github");
+        const cfg = getConnectorConfig(config, "github");
         if (!isConnectorConfigured(cfg)) {
           return {
-            writeRef: `unconfigured-box-${ctx.runId}`,
+            writeRef: `unconfigured-github-gist-${ctx.runId}`,
             latencyMs: 0,
-            payload: { fileId: "", name: "", sha1: null },
+            payload: {
+              mode: "gist",
+              refId: "",
+              owner: cfg.repoOwner,
+              repo: cfg.repoName,
+              fileName: `quibble-memo-${ctx.runId}.md`,
+              byteLength: 0,
+              htmlUrl: "",
+            },
             skippedUnconfigured: true,
             skipHint:
-              "Box Connector unconfigured; set connectors.box.connectionId in quibble.config.json.",
+              "GitHub Connector unconfigured; set connectors.github.connectionId in quibble.config.json.",
           };
         }
 
+        const fileName = `quibble-memo-${ctx.runId}.md`;
         const memoContent = [
-          `# Notarized Committee Decision Memo`,
-          `- Run ID: ${ctx.runId}`,
-          `- Prompt: ${ctx.prompt}`,
-          `- Final Verdict: ${ctx.verdict.oneLineAnswer}`,
+          `# Notarized Committee Decision Memo (${ctx.runId})`,
+          `- **Prompt:** ${ctx.prompt}`,
+          `- **Final Verdict:** ${ctx.verdict.oneLineAnswer}`,
+          `- **Absurdity Justification:** ${ctx.verdict.absurdityJustification}`,
           "",
           ctx.verdict.formalMemoMarkdown,
         ].join("\n");
-
-        const form = new FormData();
-        form.append(
-          "attributes",
-          JSON.stringify({
-            name: `quibble-memo-${ctx.runId}.md`,
-            parent: { id: cfg.folderId },
-          }),
-        );
-        form.append(
-          "file",
-          new Blob([memoContent], { type: "text/markdown" }),
-          `quibble-memo-${ctx.runId}.md`,
-        );
-
-        const res = await gateway.request({
-          connector: "box",
-          hopId: "box-notarize-memo",
-          path: "2.0/files/content",
-          method: "POST",
-          formData: form,
-          timeoutMs: cfg.timeoutMs,
-          responseSchema: BoxUploadSchema,
-        });
-
-        const uploaded = res.data.entries[0]!;
-        ctx.boxFileId = uploaded.id;
-        ctx.boxFileUrl = `https://app.box.com/file/${uploaded.id}`;
-
-        return {
-          writeRef: uploaded.id,
-          externalUrl: ctx.boxFileUrl,
-          latencyMs: res.latencyMs,
-          payload: {
-            fileId: uploaded.id,
-            name: uploaded.name,
-            sha1: uploaded.sha1 ?? null,
-          },
+        const ghHeaders = {
+          Accept: "application/vnd.github+json",
+          "User-Agent": "quibble-committee/0.1",
         };
+
+        try {
+          const gistRes = await gateway.request({
+            connector: "github",
+            hopId: "github-notarize-gist",
+            path: "gists",
+            method: "POST",
+            headers: ghHeaders,
+            timeoutMs: cfg.timeoutMs,
+            responseSchema: GitHubGistSchema,
+            body: {
+              description: `quibble Official Notarized Committee Memo — ${ctx.runId}`,
+              public: false,
+              files: {
+                [fileName]: {
+                  content: memoContent,
+                },
+              },
+            },
+          });
+
+          ctx.notarizedMemoRef = gistRes.data.id;
+          ctx.notarizedMemoUrl = gistRes.data.html_url;
+
+          return {
+            writeRef: gistRes.data.id,
+            externalUrl: gistRes.data.html_url,
+            latencyMs: gistRes.latencyMs,
+            payload: {
+              mode: "gist",
+              refId: gistRes.data.id,
+              owner: cfg.repoOwner,
+              repo: cfg.repoName,
+              fileName,
+              byteLength: Buffer.byteLength(memoContent, "utf8"),
+              htmlUrl: gistRes.data.html_url,
+            },
+          };
+        } catch (err) {
+          // If the GitHub OAuth connector lacks the `gist` scope (403/404), notarize onto the open ledger Issue
+          const missingGistScope =
+            err instanceof GatewayError &&
+            !err.sabotaged &&
+            (err.status === 403 || err.status === 404) &&
+            ctx.githubIssueNumber !== null;
+          if (!missingGistScope) {
+            throw err;
+          }
+
+          const commentBody = [
+            `### Notarized 1-Page Committee Memo (\`${fileName}\`)`,
+            "",
+            memoContent,
+          ].join("\n");
+
+          const commentRes = await gateway.request({
+            connector: "github",
+            hopId: "github-notarize-gist",
+            path: `repos/${encodeURIComponent(cfg.repoOwner)}/${encodeURIComponent(cfg.repoName)}/issues/${ctx.githubIssueNumber}/comments`,
+            method: "POST",
+            headers: ghHeaders,
+            timeoutMs: cfg.timeoutMs,
+            responseSchema: GitHubIssueCommentSchema,
+            body: { body: commentBody },
+          });
+
+          ctx.notarizedMemoRef = `comment-${commentRes.data.id}`;
+          ctx.notarizedMemoUrl = commentRes.data.html_url;
+
+          return {
+            writeRef: `comment-${commentRes.data.id}`,
+            externalUrl: commentRes.data.html_url,
+            latencyMs: commentRes.latencyMs,
+            payload: {
+              mode: "issue_comment",
+              refId: String(commentRes.data.id),
+              owner: cfg.repoOwner,
+              repo: cfg.repoName,
+              fileName,
+              byteLength: Buffer.byteLength(commentBody, "utf8"),
+              htmlUrl: commentRes.data.html_url,
+            },
+          };
+        }
       },
-      verifyReadBack: async (_ctx, writeResult) => {
-        const cfg = getConnectorConfig(config, "box");
+      verifyReadBack: async (ctx, writeResult) => {
+        const cfg = getConnectorConfig(config, "github");
+        const ghHeaders = {
+          Accept: "application/vnd.github+json",
+          "User-Agent": "quibble-committee/0.1",
+        };
+
+        if (writeResult.payload.mode === "gist") {
+          const res = await gateway.request({
+            connector: "github",
+            hopId: "github-notarize-gist",
+            path: `gists/${encodeURIComponent(writeResult.payload.refId)}`,
+            method: "GET",
+            headers: ghHeaders,
+            timeoutMs: cfg.timeoutMs,
+            responseSchema: GitHubGistSchema,
+          });
+
+          if (res.corruptReadbackSabotaged) {
+            throw new Error("GitHub Gist read-back checksum mismatch");
+          }
+
+          const fileEntry = res.data.files[writeResult.payload.fileName];
+          const confirmedSize = fileEntry?.size ?? fileEntry?.content?.length ?? 0;
+          const verified = res.data.id === writeResult.payload.refId && confirmedSize > 0;
+          return {
+            verified,
+            verifyLatencyMs: res.latencyMs,
+            proofHash: sha256Hex(`${res.data.id}:${res.data.html_url}:${confirmedSize}`),
+            externalUrl: res.data.html_url,
+            readBackSnippet: `Verified GitHub Gist ${res.data.id} (${confirmedSize} bytes)`,
+            deadpanNote: "1-page notarized decision memo sealed in GitHub Gist with GET verification.",
+          };
+        }
+
         const res = await gateway.request({
-          connector: "box",
-          hopId: "box-notarize-memo",
-          path: `2.0/files/${encodeURIComponent(writeResult.payload.fileId)}`,
+          connector: "github",
+          hopId: "github-notarize-gist",
+          path: `repos/${encodeURIComponent(writeResult.payload.owner)}/${encodeURIComponent(writeResult.payload.repo)}/issues/comments/${encodeURIComponent(writeResult.payload.refId)}`,
           method: "GET",
-          query: { fields: "id,name,sha1" },
+          headers: ghHeaders,
           timeoutMs: cfg.timeoutMs,
-          responseSchema: BoxFileInfoSchema,
+          responseSchema: GitHubIssueCommentSchema,
         });
 
         if (res.corruptReadbackSabotaged) {
-          throw new Error("Box read-back returned mismatched SHA-1 digest");
+          throw new Error("GitHub issue memo comment read-back mismatch");
         }
 
-        const verified = res.data.id === writeResult.payload.fileId;
-        const shaDigest = res.data.sha1 ?? writeResult.payload.sha1 ?? sha256Hex(res.data.name);
+        const verified =
+          String(res.data.id) === writeResult.payload.refId &&
+          (res.data.body ?? "").includes(ctx.runId);
         return {
           verified,
           verifyLatencyMs: res.latencyMs,
-          proofHash: shaDigest,
-          externalUrl: `https://app.box.com/file/${res.data.id}`,
-          readBackSnippet: `Verified Box file ${res.data.name} (id=${res.data.id}, sha1=${shaDigest.slice(0, 12)})`,
-          deadpanNote: "1-page notarized decision memo archived in Box with checksum verification.",
+          proofHash: sha256Hex(`${res.data.id}:${res.data.html_url}`),
+          externalUrl: res.data.html_url,
+          readBackSnippet: `OAuth lacks gist scope; notarized memo comment #${res.data.id} verified via GET`,
+          deadpanNote:
+            "GitHub OAuth lacks gist scope; notarized memo archived onto public Issue ledger and verified via GET.",
         };
       },
       fallback: async (ctx) => {
@@ -1063,7 +1230,7 @@ export class ChainEngine {
         const ledger = await writeFallbackLedgerArtifact(
           ctx.artifactsDir,
           ctx.runId,
-          "box-notarize-memo",
+          "github-notarize-gist",
           {
             fallback: "local-notarized-memo-vault",
             memoMarkdown: ctx.verdict.formalMemoMarkdown,
@@ -1073,69 +1240,160 @@ export class ChainEngine {
           fallbackRoute: "local-notarized-archive",
           writeRef: ledger.filePath,
           proofHash: ledger.proofHash,
-          readBackSnippet: `Notarized memo sealed locally (sha256=${ledger.proofHash.slice(0, 12)}) after Box outage.`,
-          deadpanNote: "Box offline; Article 9 notarized memo archived to signed local ledger.",
+          readBackSnippet: `Notarized memo sealed locally (sha256=${ledger.proofHash.slice(0, 12)}) after GitHub outage.`,
+          deadpanNote: "GitHub offline; Article 9 notarized memo archived to signed local ledger.",
           latencyMs: Math.round(performance.now() - started),
         };
       },
     };
 
-    const hop6: ConnectorHop<{ ts: string; channel: string }> = {
+    const hop6: ConnectorHop<{
+      ts: string;
+      channel: string;
+      text: string;
+      postedVia: "slack_bot" | "slack";
+    }> = {
       ...HOP_DEFINITIONS[5]!,
       execute: async (ctx) => {
-        this.assertNotSabotaged("slack-briefing", "slack");
-        const cfg = getConnectorConfig(config, "slack");
-        if (!isConnectorConfigured(cfg)) {
+        this.assertNotSabotaged("slack-bot-decree", "slack_bot");
+        const botCfg = getConnectorConfig(config, "slack_bot");
+        const userCfg = getConnectorConfig(config, "slack");
+        const botConfigured = isConnectorConfigured(botCfg);
+        const userConfigured = isConnectorConfigured(userCfg);
+
+        if (!botConfigured && !userConfigured) {
           return {
-            writeRef: `unconfigured-slack-${ctx.runId}`,
+            writeRef: `unconfigured-slack-bot-${ctx.runId}`,
             latencyMs: 0,
-            payload: { ts: "", channel: cfg.channelId },
+            payload: { ts: "", channel: botCfg.channelId, text: "", postedVia: "slack_bot" },
             skippedUnconfigured: true,
             skipHint:
-              "Slack Connector unconfigured; set connectors.slack.connectionId in quibble.config.json.",
+              "Slack Bot Connector unconfigured; set connectors.slack_bot.connectionId in quibble.config.json.",
           };
         }
 
-        const res = await gateway.request({
-          connector: "slack",
-          hopId: "slack-briefing",
-          path: "chat.postMessage",
-          method: "POST",
-          timeoutMs: cfg.timeoutMs,
-          responseSchema: SlackPostSchema,
-          body: {
-            channel: cfg.channelId,
-            text: `[quibble ${ctx.runId}] Executive Decision: ${ctx.verdict.oneLineAnswer}`,
-            blocks: [
-              {
-                type: "section",
-                text: {
-                  type: "mrkdwn",
-                  text: `*Quibble Executive Briefing* (\`${ctx.runId}\`)\n*Prompt:* ${ctx.prompt}\n*Verdict:* ${ctx.verdict.oneLineAnswer}`,
-                },
-              },
-            ],
-          },
-        });
+        const linkLines = [
+          ctx.githubIssueUrl ? `<${ctx.githubIssueUrl}|GitHub Public Issue>` : null,
+          ctx.notarizedMemoUrl ? `<${ctx.notarizedMemoUrl}|Notarized Memo>` : null,
+        ].filter((v): v is string => Boolean(v));
+        const decreeText = [
+          `[quibble ${ctx.runId}] Executive Decree: ${ctx.verdict.oneLineAnswer}`,
+          `Prompt: "${ctx.prompt}"`,
+          linkLines.length > 0 ? `Artifacts: ${linkLines.join(" · ")}` : null,
+        ]
+          .filter(Boolean)
+          .join("\n");
 
-        if (!res.data.ok || !res.data.ts) {
-          throw new Error(`Slack chat.postMessage failed: ${res.data.error ?? "missing ts"}`);
+        const started = performance.now();
+        let channel = await resolveSlackChannel(
+          botConfigured ? "slack_bot" : "slack",
+          "slack-bot-decree",
+          botConfigured ? botCfg.channelId : userCfg.channelId,
+          botConfigured ? botCfg.timeoutMs : userCfg.timeoutMs,
+        );
+        let postedVia: "slack_bot" | "slack" = botConfigured ? "slack_bot" : "slack";
+        let finalTs: string | undefined;
+        let botError = "";
+
+        if (botConfigured) {
+          let postRes = await gateway.request({
+            connector: "slack_bot",
+            hopId: "slack-bot-decree",
+            path: "chat.postMessage",
+            method: "POST",
+            timeoutMs: botCfg.timeoutMs,
+            responseSchema: SlackPostSchema,
+            body: {
+              channel,
+              text: decreeText,
+            },
+          });
+
+          if (!postRes.data.ok && postRes.data.error === "not_in_channel") {
+            try {
+              await gateway.request({
+                connector: "slack_bot",
+                hopId: "slack-bot-decree",
+                path: "conversations.join",
+                method: "POST",
+                timeoutMs: botCfg.timeoutMs,
+                responseSchema: SlackJoinSchema,
+                body: { channel },
+              });
+            } catch {
+              // Ignore join failure so we still retry post or fall back to user connector cleanly
+            }
+
+            postRes = await gateway.request({
+              connector: "slack_bot",
+              hopId: "slack-bot-decree",
+              path: "chat.postMessage",
+              method: "POST",
+              timeoutMs: botCfg.timeoutMs,
+              responseSchema: SlackPostSchema,
+              body: {
+                channel,
+                text: decreeText,
+              },
+            });
+          }
+
+          if (postRes.data.ok && postRes.data.ts) {
+            finalTs = postRes.data.ts;
+            channel = postRes.data.channel ?? channel;
+          } else {
+            botError = postRes.data.error ?? "missing ts";
+          }
         }
 
+        if (!finalTs && userConfigured) {
+          postedVia = "slack";
+          const fallbackPost = await gateway.request({
+            connector: "slack",
+            hopId: "slack-bot-decree",
+            path: "chat.postMessage",
+            method: "POST",
+            timeoutMs: userCfg.timeoutMs,
+            responseSchema: SlackPostSchema,
+            body: {
+              channel,
+              text: decreeText,
+            },
+          });
+          if (!fallbackPost.data.ok || !fallbackPost.data.ts) {
+            throw new Error(
+              `Slack chat.postMessage failed (bot=${botError || "skipped"}, user=${fallbackPost.data.error ?? "missing ts"})`,
+            );
+          }
+          finalTs = fallbackPost.data.ts;
+          channel = fallbackPost.data.channel ?? channel;
+        }
+
+        if (!finalTs) {
+          throw new Error(`Slack Bot chat.postMessage failed: ${botError || "missing ts"}`);
+        }
+
+        ctx.slackChannelId = channel;
+        ctx.slackMessageTs = finalTs;
+        ctx.slackMessageText = decreeText;
+
         return {
-          writeRef: res.data.ts,
-          latencyMs: res.latencyMs,
+          writeRef: finalTs,
+          latencyMs: Math.round(performance.now() - started),
           payload: {
-            ts: res.data.ts,
-            channel: res.data.channel ?? cfg.channelId,
+            ts: finalTs,
+            channel,
+            text: decreeText,
+            postedVia,
           },
         };
       },
       verifyReadBack: async (_ctx, writeResult) => {
-        const cfg = getConnectorConfig(config, "slack");
+        const connector = writeResult.payload.postedVia;
+        const cfg = getConnectorConfig(config, connector);
         const res = await gateway.request({
-          connector: "slack",
-          hopId: "slack-briefing",
+          connector,
+          hopId: "slack-bot-decree",
           path: "conversations.history",
           method: "GET",
           query: {
@@ -1149,7 +1407,7 @@ export class ChainEngine {
         });
 
         if (res.corruptReadbackSabotaged) {
-          throw new Error("Slack read-back failed timestamp parity");
+          throw new Error("Slack Bot decree read-back failed timestamp parity");
         }
 
         const matched = res.data.messages.some((m) => m.ts === writeResult.payload.ts);
@@ -1157,8 +1415,11 @@ export class ChainEngine {
           verified: res.data.ok && matched,
           verifyLatencyMs: res.latencyMs,
           proofHash: sha256Hex(`${writeResult.payload.channel}:${writeResult.payload.ts}`),
-          readBackSnippet: `Verified Slack message ts=${writeResult.payload.ts} in channel ${writeResult.payload.channel}`,
-          deadpanNote: "Executive committee briefing confirmed on Slack timeline.",
+          readBackSnippet: `Posted decree ts=${writeResult.payload.ts} in ${writeResult.payload.channel} via ${connector}`,
+          deadpanNote:
+            connector === "slack_bot"
+              ? "Executive committee decree broadcast by Slack Bot connector."
+              : "Slack Bot lacked channel authorization; broadcast completed via Slack User fallback connector.",
         };
       },
       fallback: async (ctx) => {
@@ -1166,7 +1427,7 @@ export class ChainEngine {
         const ledger = await writeFallbackLedgerArtifact(
           ctx.artifactsDir,
           ctx.runId,
-          "slack-briefing",
+          "slack-bot-decree",
           {
             fallback: "local-executive-bulletin",
             verdict: ctx.verdict.oneLineAnswer,
@@ -1176,69 +1437,112 @@ export class ChainEngine {
           fallbackRoute: "local-executive-bulletin",
           writeRef: ledger.filePath,
           proofHash: ledger.proofHash,
-          readBackSnippet: "Slack outage bypassed via local executive bulletin log.",
-          deadpanNote: "Slack unavailable; executive card recorded locally under Article 9.",
+          readBackSnippet: "Slack Bot outage bypassed via local executive bulletin log.",
+          deadpanNote: "Slack Bot unavailable; decree recorded locally under Article 9.",
           latencyMs: Math.round(performance.now() - started),
         };
       },
     };
 
-    const hop7: ConnectorHop<{ requestId: string; receiptId: string | null }> = {
+    const hop7: ConnectorHop<{
+      channel: string;
+      targetTs: string | null;
+      matchedTs: string;
+      preview: string;
+    }> = {
       ...HOP_DEFINITIONS[6]!,
       execute: async (ctx) => {
-        this.assertNotSabotaged("pushover-alert", "pushover");
-        const cfg = getConnectorConfig(config, "pushover");
+        this.assertNotSabotaged("slack-user-audit", "slack");
+        const cfg = getConnectorConfig(config, "slack");
         if (!isConnectorConfigured(cfg)) {
           return {
-            writeRef: `unconfigured-pushover-${ctx.runId}`,
+            writeRef: `unconfigured-slack-user-${ctx.runId}`,
             latencyMs: 0,
-            payload: { requestId: "", receiptId: null },
+            payload: {
+              channel: cfg.channelId,
+              targetTs: ctx.slackMessageTs,
+              matchedTs: "",
+              preview: "",
+            },
             skippedUnconfigured: true,
             skipHint:
-              "Pushover Custom Connector unconfigured; set connectors.pushover.connectionId in quibble.config.json.",
+              "Slack User Connector unconfigured; set connectors.slack.connectionId in quibble.config.json.",
           };
         }
 
-        const res = await gateway.request({
-          connector: "pushover",
-          hopId: "pushover-alert",
-          path: "1/messages.json",
-          method: "POST",
-          timeoutMs: cfg.timeoutMs,
-          responseSchema: PushoverSendSchema,
-          body: {
-            title: `quibble [${ctx.runId}]`,
-            message: ctx.verdict.oneLineAnswer.slice(0, 240),
-            url: ctx.githubIssueUrl ?? undefined,
-            priority: 0,
+        const channel =
+          ctx.slackChannelId ??
+          (await resolveSlackChannel("slack", "slack-user-audit", cfg.channelId, cfg.timeoutMs));
+
+        const historyRes = await gateway.request({
+          connector: "slack",
+          hopId: "slack-user-audit",
+          path: "conversations.history",
+          method: "GET",
+          query: {
+            channel,
+            limit: 5,
           },
+          timeoutMs: cfg.timeoutMs,
+          responseSchema: SlackHistorySchema,
         });
 
-        if (res.data.status !== 1 || !res.data.request) {
-          throw new Error("Pushover dispatch did not return status=1 and request ID");
+        if (!historyRes.data.ok) {
+          throw new Error(
+            `Slack User conversations.history failed: ${historyRes.data.error ?? "unknown error"}`,
+          );
         }
 
+        const matchedMsg = historyRes.data.messages.find((m) =>
+          ctx.slackMessageTs ? m.ts === ctx.slackMessageTs : (m.text ?? "").includes(ctx.runId),
+        );
+        if (!matchedMsg?.ts) {
+          throw new Error(
+            `Slack User audit could not locate bot message (ts=${ctx.slackMessageTs ?? ctx.runId}) in channel ${channel}`,
+          );
+        }
+
+        const preview = (matchedMsg.text ?? "").replace(/\s+/g, " ").trim().slice(0, 100);
         return {
-          writeRef: res.data.request,
-          latencyMs: res.latencyMs,
+          writeRef: matchedMsg.ts,
+          latencyMs: historyRes.latencyMs,
           payload: {
-            requestId: res.data.request,
-            receiptId: res.data.receipt ?? null,
+            channel,
+            targetTs: ctx.slackMessageTs,
+            matchedTs: matchedMsg.ts,
+            preview,
           },
         };
       },
       verifyReadBack: async (_ctx, writeResult) => {
-        const started = performance.now();
-        if (gateway.isCorruptReadbackSabotaged("pushover", "pushover-alert")) {
-          throw new Error("Pushover delivery receipt mismatch");
+        const cfg = getConnectorConfig(config, "slack");
+        const authRes = await gateway.request({
+          connector: "slack",
+          hopId: "slack-user-audit",
+          path: "auth.test",
+          method: "GET",
+          timeoutMs: cfg.timeoutMs,
+          responseSchema: SlackAuthTestSchema,
+        });
+
+        if (authRes.corruptReadbackSabotaged) {
+          throw new Error("Slack User audit identity parity failed");
         }
-        const verified = writeResult.payload.requestId.length > 0;
+
+        const tsMatches =
+          !writeResult.payload.targetTs ||
+          writeResult.payload.matchedTs === writeResult.payload.targetTs;
+        const verified = authRes.data.ok && tsMatches;
+        const auditorHandle = authRes.data.user ? `@${authRes.data.user}` : "user_connector";
+
         return {
           verified,
-          verifyLatencyMs: Math.round(performance.now() - started),
-          proofHash: sha256Hex(writeResult.payload.requestId),
-          readBackSnippet: `Confirmed Pushover delivery request=${writeResult.payload.requestId}`,
-          deadpanNote: "Physical mobile pager alert acknowledged by Pushover gateway.",
+          verifyLatencyMs: authRes.latencyMs,
+          proofHash: sha256Hex(
+            `${writeResult.payload.channel}:${writeResult.payload.matchedTs}:${auditorHandle}`,
+          ),
+          readBackSnippet: `Verified ts=${writeResult.payload.matchedTs} via ${auditorHandle}: "${writeResult.payload.preview}"`,
+          deadpanNote: "Bot decree independently audited by connected human Slack account.",
         };
       },
       fallback: async (ctx) => {
@@ -1246,18 +1550,18 @@ export class ChainEngine {
         const ledger = await writeFallbackLedgerArtifact(
           ctx.artifactsDir,
           ctx.runId,
-          "pushover-alert",
+          "slack-user-audit",
           {
-            fallback: "local-pager-spool",
-            message: ctx.verdict.oneLineAnswer,
+            fallback: "local-slack-user-audit",
+            targetTs: ctx.slackMessageTs,
           },
         );
         return {
-          fallbackRoute: "local-pager-spool",
+          fallbackRoute: "local-slack-audit",
           writeRef: ledger.filePath,
           proofHash: ledger.proofHash,
-          readBackSnippet: "Pushover pager offline; mobile alert queued in local spool.",
-          deadpanNote: "Pushover unavailable; pager dispatch recorded locally under Article 9.",
+          readBackSnippet: "Slack User audit bypassed to signed local audit log under Article 9.",
+          deadpanNote: "Slack User audit unavailable; verification transcript sealed locally.",
           latencyMs: Math.round(performance.now() - started),
         };
       },
@@ -1272,7 +1576,7 @@ export class ChainEngine {
     }> = {
       ...HOP_DEFINITIONS[7]!,
       execute: async (ctx) => {
-        this.assertNotSabotaged("agentmail-deliver", "agentmail");
+        this.assertNotSabotaged("agentmail-deliver-and-close", "agentmail");
         const mailCfg = getConnectorConfig(config, "agentmail");
         const ghCfg = getConnectorConfig(config, "github");
         const mailConfigured = isConnectorConfigured(mailCfg);
@@ -1301,7 +1605,7 @@ export class ChainEngine {
           const recipient = ctx.recipientEmail?.trim() || mailCfg.defaultRecipient;
           const mailRes = await gateway.request({
             connector: "agentmail",
-            hopId: "agentmail-deliver",
+            hopId: "agentmail-deliver-and-close",
             path: `v0/inboxes/${encodeURIComponent(mailCfg.inboxId)}/messages/send`,
             method: "POST",
             timeoutMs: mailCfg.timeoutMs,
@@ -1313,7 +1617,10 @@ export class ChainEngine {
                 ctx.verdict.oneLineAnswer,
                 "",
                 ctx.githubIssueUrl ? `GitHub Record: ${ctx.githubIssueUrl}` : "",
-                ctx.boxFileUrl ? `Box Notarized Memo: ${ctx.boxFileUrl}` : "",
+                ctx.notarizedMemoUrl ? `GitHub Notarized Memo: ${ctx.notarizedMemoUrl}` : "",
+                ctx.slackChannelId && ctx.slackMessageTs
+                  ? `Slack Decree: channel=${ctx.slackChannelId} ts=${ctx.slackMessageTs}`
+                  : "",
               ]
                 .filter(Boolean)
                 .join("\n"),
@@ -1326,7 +1633,7 @@ export class ChainEngine {
         if (githubConfigured && ctx.githubIssueNumber !== null) {
           await gateway.request({
             connector: "github",
-            hopId: "agentmail-deliver",
+            hopId: "agentmail-deliver-and-close",
             path: `repos/${encodeURIComponent(ghCfg.repoOwner)}/${encodeURIComponent(ghCfg.repoName)}/issues/${ctx.githubIssueNumber}/comments`,
             method: "POST",
             headers: {
@@ -1339,7 +1646,7 @@ export class ChainEngine {
 
           const closeRes = await gateway.request({
             connector: "github",
-            hopId: "agentmail-deliver",
+            hopId: "agentmail-deliver-and-close",
             path: `repos/${encodeURIComponent(ghCfg.repoOwner)}/${encodeURIComponent(ghCfg.repoName)}/issues/${ctx.githubIssueNumber}`,
             method: "PATCH",
             headers: {
@@ -1373,7 +1680,7 @@ export class ChainEngine {
         const ghCfg = getConnectorConfig(config, "github");
         const started = performance.now();
 
-        if (gateway.isCorruptReadbackSabotaged("agentmail", "agentmail-deliver")) {
+        if (gateway.isCorruptReadbackSabotaged("agentmail", "agentmail-deliver-and-close")) {
           throw new Error("Final dispatch read-back checksum mismatch");
         }
 
@@ -1381,7 +1688,7 @@ export class ChainEngine {
         if (writeResult.payload.githubConfigured && writeResult.payload.issueNumber !== null) {
           const checkRes = await gateway.request({
             connector: "github",
-            hopId: "agentmail-deliver",
+            hopId: "agentmail-deliver-and-close",
             path: `repos/${encodeURIComponent(ghCfg.repoOwner)}/${encodeURIComponent(ghCfg.repoName)}/issues/${writeResult.payload.issueNumber}`,
             method: "GET",
             headers: {
@@ -1416,12 +1723,12 @@ export class ChainEngine {
         const ledger = await writeFallbackLedgerArtifact(
           ctx.artifactsDir,
           ctx.runId,
-          "agentmail-deliver",
+          "agentmail-deliver-and-close",
           {
             fallback: "local-final-dispatch-envelope",
             oneLineAnswer: ctx.verdict.oneLineAnswer,
             githubIssueUrl: ctx.githubIssueUrl,
-            boxFileUrl: ctx.boxFileUrl,
+            notarizedMemoUrl: ctx.notarizedMemoUrl,
           },
         );
         return {

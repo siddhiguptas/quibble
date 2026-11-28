@@ -237,7 +237,9 @@ export function RunFeed({
   }
 
   const githubReceipt = hops.find((h) => h.hopId === "github-open-issue" && h.externalUrl);
-  const boxReceipt = hops.find((h) => h.hopId === "box-notarize-memo" && h.externalUrl);
+  const notarizedMemoReceipt = hops.find(
+    (h) => h.hopId === "github-notarize-gist" && h.externalUrl,
+  );
 
   return (
     <div className="flex-1 overflow-y-auto px-5 py-6 space-y-5">
@@ -468,14 +470,14 @@ export function RunFeed({
                 <ArrowSquareOut size={13} aria-hidden="true" />
               </a>
             )}
-            {boxReceipt?.externalUrl && (
+            {notarizedMemoReceipt?.externalUrl && (
               <a
-                href={boxReceipt.externalUrl}
+                href={notarizedMemoReceipt.externalUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-full border border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] px-3.5 py-1.5 text-xs font-semibold text-[var(--quibble-ink)] no-underline hover:bg-[var(--quibble-ivory)]"
               >
-                <span>Box Notarized Memo</span>
+                <span>GitHub Notarized Memo</span>
                 <ArrowSquareOut size={13} aria-hidden="true" />
               </a>
             )}

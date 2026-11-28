@@ -18,14 +18,14 @@ import { Mascot } from "../components/Mascot.js";
 import { RouterLink, useRouter } from "../lib/router.js";
 
 const CONNECTORS_SHOWCASE = [
-  { name: "Groq Custom", role: "Primary 120B Debate LLM", badge: "Custom API" },
-  { name: "OpenRouter", role: "Automatic free-tier failover", badge: "First-party" },
-  { name: "GitHub", role: "Opens & closes public record issues", badge: "OAuth" },
-  { name: "Box", role: "Archives notarized 1-page memos", badge: "Storage" },
+  { name: "AgentMail Intake", role: "Certifies auditable docket intake", badge: "First-party" },
+  { name: "Groq + OpenRouter", role: "120B debate + Ollama & OpenRouter failover", badge: "Multi-LLM" },
   { name: "Pinecone", role: "Persistent user grudge memory", badge: "Custom API" },
-  { name: "AgentMail", role: "Dispatches ransom & 1-line verdicts", badge: "Mail" },
-  { name: "Slack", role: "Executive committee broadcasts", badge: "OAuth" },
-  { name: "Pushover", role: "Physical mobile pager alert hop", badge: "Custom API" },
+  { name: "GitHub Issues", role: "Opens & closes public record dockets", badge: "OAuth" },
+  { name: "GitHub Gists", role: "Notarizes 1-page committee memos", badge: "OAuth" },
+  { name: "Slack Bot", role: "Broadcasts executive committee decrees", badge: "Bot OAuth" },
+  { name: "Slack User", role: "Independently audits channel history", badge: "User OAuth" },
+  { name: "AgentMail Deliver", role: "Emails 1-line verdict & seals issue", badge: "First-party" },
 ] as const;
 
 const SAMPLE_PROMPTS = [

@@ -25,14 +25,14 @@ const DEFAULT_HOPS_META: ReadonlyArray<{
   readonly provider: string;
   readonly title: string;
 }> = [
-  { hopId: "intake-agentmail", order: 1, provider: "agentmail", title: "Intake Docket Verification" },
+  { hopId: "intake-verify", order: 1, provider: "agentmail", title: "Intake Docket Verification" },
   { hopId: "llm-consensus", order: 2, provider: "groq / ollama / openrouter", title: "LLM Transcript Hash Seal" },
   { hopId: "pinecone-precedent", order: 3, provider: "pinecone", title: "Pinecone Precedent Upsert" },
   { hopId: "github-open-issue", order: 4, provider: "github", title: "GitHub Public Record Open" },
-  { hopId: "box-notarize-memo", order: 5, provider: "box", title: "Box Notarized Archive" },
-  { hopId: "slack-briefing", order: 6, provider: "slack", title: "Slack Executive Broadcast" },
-  { hopId: "pushover-alert", order: 7, provider: "pushover", title: "Pushover Mobile Pager" },
-  { hopId: "agentmail-deliver", order: 8, provider: "agentmail", title: "AgentMail Dispatch & GitHub Seal" },
+  { hopId: "github-notarize-gist", order: 5, provider: "github", title: "Notarize 1-Page Memo via GitHub Gist" },
+  { hopId: "slack-bot-decree", order: 6, provider: "slack_bot", title: "Slack Bot Executive Decree" },
+  { hopId: "slack-user-audit", order: 7, provider: "slack", title: "Slack User History Audit" },
+  { hopId: "agentmail-deliver-and-close", order: 8, provider: "agentmail", title: "AgentMail Deliver & GitHub Seal" },
 ];
 
 export type InspectorTab = "chain" | "fleet";

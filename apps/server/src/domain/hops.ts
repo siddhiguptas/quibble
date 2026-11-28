@@ -10,12 +10,12 @@ export interface HopDefinition {
 
 export const HOP_DEFINITIONS: readonly HopDefinition[] = [
   {
-    id: "intake-agentmail",
+    id: "intake-verify",
     order: 1,
     provider: "agentmail",
     title: "Intake Docket Verification",
     justification:
-      "Certifies that the petitioner's request entered through an auditable inbox or web intake channel.",
+      "Certifies that the petitioner's request entered through an auditable AgentMail inbox or web intake channel.",
   },
   {
     id: "llm-consensus",
@@ -23,7 +23,7 @@ export const HOP_DEFINITIONS: readonly HopDefinition[] = [
     provider: "groq",
     title: "LLM Transcript Hash Seal",
     justification:
-      "Verifies the committee debate digest against the primary Groq or OpenRouter failover model record.",
+      "Verifies the committee debate digest across Groq, Ollama, and OpenRouter failover model records.",
   },
   {
     id: "pinecone-precedent",
@@ -31,7 +31,7 @@ export const HOP_DEFINITIONS: readonly HopDefinition[] = [
     provider: "pinecone",
     title: "Pinecone Precedent Upsert",
     justification:
-      "Archives the task vector into long-term grudge memory and reads back the vector ID.",
+      "Archives the task vector into long-term grudge memory and reads back index vector stats.",
   },
   {
     id: "github-open-issue",
@@ -42,46 +42,46 @@ export const HOP_DEFINITIONS: readonly HopDefinition[] = [
       "Files an official public GitHub Issue preserving all dissenting memos before reading back issue state.",
   },
   {
-    id: "box-notarize-memo",
+    id: "github-notarize-gist",
     order: 5,
-    provider: "box",
-    title: "Box Notarized Archive",
+    provider: "github",
+    title: "Notarize 1-Page Memo via GitHub Gist",
     justification:
-      "Uploads the 1-page notarized Markdown decision memo to Box and confirms its SHA-1 checksum.",
+      "Notarizes the formal 1-page Markdown memo as a GitHub Gist (or formatted Issue notarization comment) and verifies read-back.",
   },
   {
-    id: "slack-briefing",
+    id: "slack-bot-decree",
     order: 6,
-    provider: "slack",
-    title: "Slack Executive Broadcast",
+    provider: "slack_bot",
+    title: "Slack Bot Executive Decree",
     justification:
-      "Dispatches an executive decision card to Slack and reads back the message timestamp.",
+      "Dispatches the committee executive decree with GitHub links via the Slack Bot connector.",
   },
   {
-    id: "pushover-alert",
+    id: "slack-user-audit",
     order: 7,
-    provider: "pushover",
-    title: "Pushover Mobile Pager",
+    provider: "slack",
+    title: "Slack User History Audit",
     justification:
-      "Triggers a physical mobile notification hop and verifies the Pushover delivery receipt.",
+      "Independently cross-verifies the bot's posted message timestamp via the connected human Slack user connector.",
   },
   {
-    id: "agentmail-deliver",
+    id: "agentmail-deliver-and-close",
     order: 8,
     provider: "agentmail",
-    title: "AgentMail Dispatch & GitHub Seal",
+    title: "AgentMail Deliver & GitHub Seal",
     justification:
-      "Delivers the final 1-line answer with archive links and closes the GitHub Issue as Bureaucracy Satisfied.",
+      "Delivers the final 1-line verdict with GitHub links via AgentMail and closes the GitHub Issue as Bureaucracy Satisfied.",
   },
 ];
 
 export const HOP_DEFINITION_BY_ID: Readonly<Record<HopId, HopDefinition>> = {
-  "intake-agentmail": HOP_DEFINITIONS[0]!,
+  "intake-verify": HOP_DEFINITIONS[0]!,
   "llm-consensus": HOP_DEFINITIONS[1]!,
   "pinecone-precedent": HOP_DEFINITIONS[2]!,
   "github-open-issue": HOP_DEFINITIONS[3]!,
-  "box-notarize-memo": HOP_DEFINITIONS[4]!,
-  "slack-briefing": HOP_DEFINITIONS[5]!,
-  "pushover-alert": HOP_DEFINITIONS[6]!,
-  "agentmail-deliver": HOP_DEFINITIONS[7]!,
+  "github-notarize-gist": HOP_DEFINITIONS[4]!,
+  "slack-bot-decree": HOP_DEFINITIONS[5]!,
+  "slack-user-audit": HOP_DEFINITIONS[6]!,
+  "agentmail-deliver-and-close": HOP_DEFINITIONS[7]!,
 };

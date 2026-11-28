@@ -45,10 +45,6 @@ const GitHubConnectorConfigSchema = BaseConnectorConfigSchema.extend({
   repoName: z.string().trim().min(1),
 });
 
-const BoxConnectorConfigSchema = BaseConnectorConfigSchema.extend({
-  folderId: z.string().trim().min(1),
-});
-
 const PineconeConnectorConfigSchema = BaseConnectorConfigSchema.extend({
   indexHost: z.string().trim(),
   namespace: z.string().trim().min(1),
@@ -63,10 +59,6 @@ const AgentMailConnectorConfigSchema = BaseConnectorConfigSchema.extend({
 
 const SlackConnectorConfigSchema = BaseConnectorConfigSchema.extend({
   channelId: z.string().trim().min(1),
-});
-
-const PushoverConnectorConfigSchema = BaseConnectorConfigSchema.extend({
-  routingGroup: z.string().trim().min(1),
 });
 
 export const QuibbleConfigSchema = z.object({
@@ -98,11 +90,10 @@ export const QuibbleConfigSchema = z.object({
     ollama: OllamaConnectorConfigSchema,
     openrouter: OpenRouterConnectorConfigSchema,
     github: GitHubConnectorConfigSchema,
-    box: BoxConnectorConfigSchema,
     pinecone: PineconeConnectorConfigSchema,
     agentmail: AgentMailConnectorConfigSchema,
+    slack_bot: SlackConnectorConfigSchema,
     slack: SlackConnectorConfigSchema,
-    pushover: PushoverConnectorConfigSchema,
   }),
 });
 
