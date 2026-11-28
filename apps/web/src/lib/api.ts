@@ -7,6 +7,7 @@ import {
   HostageStateSchema,
   parseSSEEvent,
   RunListResponseSchema,
+  RunLiveProofsResponseSchema,
   RunSummarySchema,
   type ApologyJudgment,
   type ChaosStateResponse,
@@ -18,6 +19,7 @@ import {
   type HostageState,
   type QuibbleSSEEvent,
   type RunListResponse,
+  type RunLiveProofsResponse,
   type RunSummary,
   type SabotageMode,
 } from "@quibble/shared";
@@ -94,6 +96,13 @@ export function fetchRuns(): Promise<RunListResponse> {
 
 export function fetchRunSummary(runId: string): Promise<RunSummary> {
   return fetchJson(`/api/runs/${encodeURIComponent(runId)}`, RunSummarySchema);
+}
+
+export function fetchRunLiveProofs(runId: string): Promise<RunLiveProofsResponse> {
+  return fetchJson(
+    `/api/runs/${encodeURIComponent(runId)}/proofs`,
+    RunLiveProofsResponseSchema,
+  );
 }
 
 export function createRun(payload: CreateRunRequest): Promise<CreateRunResponse> {

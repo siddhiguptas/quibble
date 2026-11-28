@@ -151,16 +151,34 @@ export class PineconeMemoryClient {
         }
       }
 
-      const mergedMap = new Map<string, PrecedentEntry>();
-      for (const entry of [...remoteMatches, ...localMatches]) {
-        if (!mergedMap.has(entry.id)) {
-          mergedMap.set(entry.id, entry);
+      const filteredRemote = remoteMatches.filter(
+        (entry) => entry.score === null || entry.score >= 0.25,
+      );
+
+      const seenIds = new Set<string>();
+      const seenPrompts = new Set<string>();
+      const deduped: PrecedentEntry[] = [];
+      for (const entry of [...filteredRemote, ...localMatches]) {
+        if (seenIds.has(entry.id)) {
+          continue;
         }
+        const normPrompt = entry.prompt
+          .split("|")[0]
+          ?.trim()
+          .toLowerCase();
+        if (normPrompt && seenPrompts.has(normPrompt)) {
+          continue;
+        }
+        seenIds.add(entry.id);
+        if (normPrompt) {
+          seenPrompts.add(normPrompt);
+        }
+        deduped.push(entry);
       }
 
       return {
         source: "pinecone",
-        matches: Array.from(mergedMap.values()).slice(0, topK),
+        matches: deduped.slice(0, topK),
         remoteError: null,
       };
     } catch (err) {

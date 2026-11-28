@@ -333,6 +333,19 @@ export class SqliteStateStore {
       .run(JSON.stringify(metrics), new Date().toISOString(), runId);
   }
 
+  clearVerdictOnRestore(runId: string): void {
+    this.db
+      .prepare(
+        `UPDATE runs SET
+          one_line_verdict = NULL,
+          formal_memo_markdown = NULL,
+          absurdity_justification = NULL,
+          updated_at = ?
+        WHERE run_id = ?`,
+      )
+      .run(new Date().toISOString(), runId);
+  }
+
   saveHopReceipt(runId: string, receipt: HopReceipt): void {
     this.db
       .prepare(
@@ -575,20 +588,24 @@ export class SqliteStateStore {
       return null;
     }
 
+    const phase = CommitteePhaseSchema.parse(row.phase);
     const hostage = this.getHostageState(runId);
-    const maskedVerdict =
-      hostage.status === "locked" || hostage.status === "apology_rejected"
-        ? null
-        : row.one_line_verdict;
+    const hideVerdict =
+      phase === "hostage_locked" ||
+      phase === "restored" ||
+      phase === "failed" ||
+      hostage.status === "locked" ||
+      hostage.status === "apology_rejected" ||
+      hostage.status === "checkpoint_restored";
 
     return {
       runId: row.run_id,
       prompt: row.prompt,
-      phase: CommitteePhaseSchema.parse(row.phase),
+      phase,
       executionMode: ExecutionModeSchema.parse(row.execution_mode),
-      oneLineVerdict: maskedVerdict,
-      formalMemoMarkdown: row.formal_memo_markdown,
-      absurdityJustification: row.absurdity_justification,
+      oneLineVerdict: hideVerdict ? null : row.one_line_verdict,
+      formalMemoMarkdown: hideVerdict ? null : row.formal_memo_markdown,
+      absurdityJustification: hideVerdict ? null : row.absurdity_justification,
       impatienceDetected: row.impatience_detected === 1,
       preRunCheckpointId: row.pre_run_checkpoint_id,
       metrics: row.metrics_json

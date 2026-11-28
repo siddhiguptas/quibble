@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowSquareOut,
+  ArrowsClockwise,
   CaretDown,
   CaretRight,
   ChatCenteredText,
@@ -13,6 +14,7 @@ import {
   GithubLogo,
   PaperPlaneTilt,
   Robot,
+  ShieldCheck,
   SlackLogo,
   Stamp,
   TerminalWindow,
@@ -29,9 +31,11 @@ import {
   type OsProofArtifactEvent,
   type PersonaId,
   type PrecedentEntry,
+  type RunLiveProofsResponse,
 } from "@quibble/shared";
 import { motion } from "framer-motion";
 import type { TimelineRerouteNotice } from "../../hooks/useChoreographedTimeline.js";
+import { fetchRunLiveProofs } from "../../lib/api.js";
 import { Mascot } from "../mascots/Mascot.js";
 
 const PERSONA_CARD_THEMES: Readonly<
@@ -469,6 +473,67 @@ function parseSlackSnippet(snippet: string | null): {
   };
 }
 
+function HopApiTraceDisclosure({
+  receipt,
+}: {
+  readonly receipt: HopReceipt;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="mt-2.5 pt-2 border-t border-[var(--quibble-border)]">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="inline-flex items-center gap-1 text-[10px] font-mono-code font-semibold text-[var(--quibble-muted)] hover:text-[var(--quibble-ink)] cursor-pointer"
+      >
+        {open ? (
+          <CaretDown size={11} aria-hidden="true" />
+        ) : (
+          <CaretRight size={11} aria-hidden="true" />
+        )}
+        <span>
+          HTTP Write -&gt; Read-Back Trace ({receipt.writeLatencyMs}ms write · {receipt.verifyLatencyMs}ms verify)
+        </span>
+      </button>
+
+      {open && (
+        <div className="mt-2 rounded-xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)] dark:bg-[#0D0D11] p-2.5 text-[10px] font-mono-code space-y-1 text-[var(--quibble-muted)]">
+          {receipt.apiTrace ? (
+            <>
+              <div className="truncate text-[var(--quibble-ink)]">
+                Write: <span className="font-bold">{receipt.apiTrace.writeMethod}</span>{" "}
+                {receipt.apiTrace.writePath}
+                {receipt.apiTrace.writeStatus ? ` -> HTTP ${receipt.apiTrace.writeStatus}` : ""}
+              </div>
+              {receipt.apiTrace.verifyPath && (
+                <div className="truncate text-[var(--quibble-ink)]">
+                  Verify: <span className="font-bold">{receipt.apiTrace.verifyMethod ?? "GET"}</span>{" "}
+                  {receipt.apiTrace.verifyPath}
+                  {receipt.apiTrace.verifyStatus ? ` -> HTTP ${receipt.apiTrace.verifyStatus}` : ""}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="truncate">
+              Write Ref: {receipt.writeRef ?? receipt.hopId} · Verified Read-Back:{" "}
+              {String(receipt.readBackVerified)}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--quibble-border)]">
+            <span className="truncate">
+              sha256: {receipt.proofHash ? receipt.proofHash.slice(0, 16) : "none"}
+            </span>
+            <span className="text-[#7A8718] dark:text-[#CCFF00]">
+              Auth: Fly Connector Gateway (0 keys in VM)
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ChainHopPreviewFeed({
   runId,
   promptText,
@@ -500,6 +565,31 @@ export function ChainHopPreviewFeed({
     rerouteByHop.set(r.hopId, r);
   }
 
+  const [liveProofs, setLiveProofs] = useState<RunLiveProofsResponse | null>(null);
+  const [verifyingLive, setVerifyingLive] = useState(false);
+  const [liveError, setLiveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLiveProofs(null);
+    setLiveError(null);
+    setVerifyingLive(false);
+  }, [runId]);
+
+  const handleVerifyLive = async (): Promise<void> => {
+    setVerifyingLive(true);
+    setLiveError(null);
+    try {
+      const proofs = await fetchRunLiveProofs(runId);
+      setLiveProofs(proofs);
+    } catch (err) {
+      setLiveError(
+        err instanceof Error ? err.message : "Failed to verify live external proofs",
+      );
+    } finally {
+      setVerifyingLive(false);
+    }
+  };
+
   const intakeReceipt = byHop.get("intake-verify");
   const llmReceipt = byHop.get("llm-consensus");
   const pineconeReceipt = byHop.get("pinecone-precedent");
@@ -510,16 +600,74 @@ export function ChainHopPreviewFeed({
   const finalMailReceipt = byHop.get("agentmail-deliver-and-close");
 
   const ghIssueClosed =
-    finalMailReceipt?.status === "verified" &&
-    (finalMailReceipt.readBackSnippet ?? "").includes("state=closed");
+    liveProofs?.github.state === "closed" ||
+    (finalMailReceipt?.status === "verified" &&
+      (finalMailReceipt.readBackSnippet ?? "").includes("state=closed"));
   const slackParsedAudit = parseSlackSnippet(slackAuditReceipt?.readBackSnippet ?? null);
   const slackParsedBot = parseSlackSnippet(slackBotReceipt?.readBackSnippet ?? null);
-  const slackTs = slackParsedAudit.ts ?? slackParsedBot.ts ?? slackBotReceipt?.writeRef ?? null;
+  const slackTs =
+    liveProofs?.slack.ts ??
+    slackParsedAudit.ts ??
+    slackParsedBot.ts ??
+    slackBotReceipt?.writeRef ??
+    null;
+  const slackPermalink =
+    liveProofs?.slack.permalink ??
+    slackAuditReceipt?.externalUrl ??
+    slackBotReceipt?.externalUrl ??
+    null;
 
   const reroutedReceipts = hops.filter((h) => h.status === "rerouted");
 
   return (
     <div className="space-y-3">
+      {hops.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-ivory)] px-3.5 py-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <ShieldCheck
+              size={16}
+              weight="duotone"
+              className="text-[#7A8718] dark:text-[#CCFF00] shrink-0"
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[var(--quibble-ink)] truncate">
+                Live Connector Proof Audit · Fly Gateway (0 Keys on Disk)
+              </p>
+              <p className="text-[10px] font-mono-code text-[var(--quibble-muted)] truncate">
+                {liveProofs
+                  ? `Checked ${new Date(liveProofs.checkedAt).toLocaleTimeString()} · GitHub:${liveProofs.github.ok ? "OK" : "--"} · Slack:${liveProofs.slack.ok ? "OK" : "--"} · Mail:${liveProofs.agentmail.ok ? "OK" : "--"} · Pinecone:${liveProofs.pinecone.ok ? "OK" : "--"}`
+                  : "Re-query live GitHub, Slack, AgentMail, and Pinecone endpoints directly from Fly Gateway."}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={verifyingLive}
+            onClick={() => void handleVerifyLive()}
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full bg-[#181615] text-white hover:bg-neutral-800 dark:bg-[#CCFF00] dark:text-[#08080A] dark:hover:bg-[#b8e600] px-3 py-1.5 text-[11px] font-bold disabled:opacity-60 transition-all cursor-pointer"
+          >
+            <ArrowsClockwise
+              size={12}
+              weight="bold"
+              className={verifyingLive ? "animate-spin shrink-0" : "shrink-0"}
+              aria-hidden="true"
+            />
+            <span>{verifyingLive ? "Verifying Live..." : "Verify Live via Gateway"}</span>
+          </button>
+        </div>
+      )}
+
+      {liveError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-800 dark:text-rose-300"
+        >
+          {liveError}
+        </div>
+      )}
+
       {/* Any Active Chaos Sabotage Detour Stickers */}
       {reroutedReceipts.map((r) => (
         <RerouteStickerCard
@@ -598,8 +746,27 @@ export function ChainHopPreviewFeed({
             </span>
           </div>
 
+          <div className="mt-2 rounded-xl border border-teal-600/20 bg-white/90 dark:bg-[#121216] dark:border-white/10 px-3 py-2 text-[11px] font-mono-code text-[#134E4A] dark:text-teal-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-0.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-[#CCFF00]">
+                Archived Vector ({pineconeReceipt.writeRef ?? runId})
+              </span>
+              {liveProofs?.pinecone && (
+                <span className="text-[10px] text-emerald-700 dark:text-[#CCFF00]">
+                  {liveProofs.pinecone.ok
+                    ? `LIVE HTTP ${liveProofs.pinecone.statusCode ?? 200} · ${liveProofs.pinecone.totalVectorCount ?? "?"} vectors`
+                    : liveProofs.pinecone.detail}
+                </span>
+              )}
+            </div>
+            <p className="truncate">{promptText}</p>
+          </div>
+
           {precedentLookup && precedentLookup.matches.length > 0 && (
-            <div className="mt-2 space-y-1 rounded-xl border border-teal-600/15 bg-white/80 dark:bg-[#121216] dark:border-white/10 p-2.5">
+            <div className="mt-2 space-y-1 rounded-xl border border-teal-600/15 bg-white/75 dark:bg-[#121216]/80 dark:border-white/10 p-2.5">
+              <span className="block text-[10px] font-mono-code uppercase tracking-wider text-[#115E59]/75 dark:text-teal-300/70 mb-1">
+                Prior Related Matches (queried before run)
+              </span>
               {precedentLookup.matches.slice(0, 3).map((m) => (
                 <div
                   key={m.id}
@@ -615,6 +782,8 @@ export function ChainHopPreviewFeed({
               ))}
             </div>
           )}
+
+          <HopApiTraceDisclosure receipt={pineconeReceipt} />
         </motion.article>
       )}
 
@@ -675,9 +844,9 @@ export function ChainHopPreviewFeed({
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            {ghIssueReceipt.externalUrl && (
+            {(liveProofs?.github.htmlUrl ?? ghIssueReceipt.externalUrl) && (
               <a
-                href={ghIssueReceipt.externalUrl}
+                href={(liveProofs?.github.htmlUrl ?? ghIssueReceipt.externalUrl)!}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-full border border-[var(--quibble-border-strong)] bg-[var(--quibble-ivory)] px-3 py-1 text-xs font-semibold text-[var(--quibble-ink)] no-underline hover:bg-[var(--quibble-canvas)]"
@@ -686,18 +855,33 @@ export function ChainHopPreviewFeed({
                 <ArrowSquareOut size={12} aria-hidden="true" />
               </a>
             )}
-            {ghMemoReceipt?.externalUrl && (
+            {(liveProofs?.github.memoCommentUrl ?? ghMemoReceipt?.externalUrl) && (
               <a
-                href={ghMemoReceipt.externalUrl}
+                href={(liveProofs?.github.memoCommentUrl ?? ghMemoReceipt?.externalUrl)!}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-full border border-purple-500/30 bg-purple-500/10 px-3 py-1 text-xs font-semibold text-purple-800 dark:text-purple-300 no-underline hover:bg-purple-500/20"
               >
-                <span>Open Notarized Gist</span>
+                <span>Open Notarized Memo</span>
                 <ArrowSquareOut size={12} aria-hidden="true" />
               </a>
             )}
+            {liveProofs?.github && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-mono-code font-semibold ${
+                  liveProofs.github.ok
+                    ? "bg-emerald-500/15 text-emerald-800 dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]"
+                    : "bg-rose-500/15 text-rose-800 dark:text-rose-300"
+                }`}
+              >
+                {liveProofs.github.ok
+                  ? `LIVE HTTP ${liveProofs.github.statusCode ?? 200} · state=${liveProofs.github.state ?? "ok"} · ${liveProofs.github.commentsCount ?? 0} comments`
+                  : liveProofs.github.detail}
+              </span>
+            )}
           </div>
+
+          <HopApiTraceDisclosure receipt={ghIssueReceipt} />
         </motion.article>
       )}
 
@@ -748,7 +932,8 @@ export function ChainHopPreviewFeed({
                     [quibble {runId}] Executive Decree
                   </p>
                   <p className="font-semibold">
-                    {verdictText ??
+                    {liveProofs?.slack.matchedText ??
+                      verdictText ??
                       slackParsedAudit.preview ??
                       slackBotReceipt.readBackSnippet}
                   </p>
@@ -756,6 +941,37 @@ export function ChainHopPreviewFeed({
                     Prompt: &ldquo;{promptText}&rdquo;
                   </p>
                 </div>
+
+                {(slackPermalink || liveProofs?.slack) && (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    {slackPermalink && (
+                      <a
+                        href={slackPermalink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--quibble-border-strong)] bg-[var(--quibble-ivory)] px-3 py-1 text-xs font-semibold text-[var(--quibble-ink)] no-underline hover:bg-[var(--quibble-canvas)]"
+                      >
+                        <span>Open in Slack</span>
+                        <ArrowSquareOut size={12} aria-hidden="true" />
+                      </a>
+                    )}
+                    {liveProofs?.slack && (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-mono-code font-semibold ${
+                          liveProofs.slack.ok
+                            ? "bg-emerald-500/15 text-emerald-800 dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]"
+                            : "bg-rose-500/15 text-rose-800 dark:text-rose-300"
+                        }`}
+                      >
+                        {liveProofs.slack.ok
+                          ? `LIVE Slack HTTP ${liveProofs.slack.statusCode ?? 200} · ts #${liveProofs.slack.ts ?? slackTs}`
+                          : liveProofs.slack.detail}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                <HopApiTraceDisclosure receipt={slackAuditReceipt ?? slackBotReceipt} />
               </div>
             </div>
           </div>
@@ -809,6 +1025,25 @@ export function ChainHopPreviewFeed({
           <p className="rounded-xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)] px-3 py-2 text-[11px] font-mono-code text-[var(--quibble-muted)] break-all">
             {finalMailReceipt.readBackSnippet ?? finalMailReceipt.deadpanNote}
           </p>
+
+          {liveProofs?.agentmail && (
+            <div
+              className={`mt-2 rounded-xl border px-3 py-2 text-[11px] font-mono-code ${
+                liveProofs.agentmail.ok
+                  ? "border-emerald-600/20 bg-emerald-500/10 text-emerald-900 dark:border-[#CCFF00]/25 dark:bg-[#CCFF00]/10 dark:text-[#CCFF00]"
+                  : "border-rose-500/25 bg-rose-500/10 text-rose-800 dark:text-rose-300"
+              }`}
+            >
+              <div className="font-semibold">{liveProofs.agentmail.detail}</div>
+              {liveProofs.agentmail.snippet && (
+                <div className="mt-1 opacity-85 truncate">
+                  Body: {liveProofs.agentmail.snippet}
+                </div>
+              )}
+            </div>
+          )}
+
+          <HopApiTraceDisclosure receipt={finalMailReceipt} />
         </motion.article>
       )}
 
@@ -870,7 +1105,7 @@ export function FinalVerdictReceiptCard({
         </div>
         <p className="text-xs sm:text-sm font-mono-code font-semibold text-[var(--quibble-ink)]">
           5 Sprites Woken · {metrics?.debateTurns ?? turnsCount} Arguments ·{" "}
-          {verifiedHops || 8} Live Connectors Verified · {elapsedSec}s Wasted · 0 Keys on Disk
+          {verifiedHops} Live Connectors Verified · {elapsedSec}s Wasted · 0 Keys on Disk
         </p>
       </div>
 

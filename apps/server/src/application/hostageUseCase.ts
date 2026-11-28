@@ -213,9 +213,11 @@ export class HandleHostageUseCase {
       systemPrompt: [
         dread.systemPrompt,
         clause.systemPrompt,
-        "Together as the Sincerity Tribunal, grade the user's apology on a 0 to 100 sincerity scale.",
-        "Be petty, theatrical, and exacting: generic one-word apologies ('sorry', 'my bad', 'ok sorry') MUST score below 40.",
-        "Only apologies acknowledging the committee's emotional labor, procedural dignity, and Fly.io microVM effort score >= 70.",
+        "Together as the Sincerity Tribunal, grade the user's apology on a calibrated 0 to 100 sincerity scale.",
+        "Keep your critique text playfully theatrical and dramatic, while keeping the numeric score fair:",
+        "- 0-35: One-word, sarcastic, demanding, or lazy apologies ('sorry', 'ok', 'my bad', 'hurry up', < 5 words).",
+        "- 40-65: Very short excuses lacking genuine remorse or patience.",
+        "- 75-96: Sincere, polite apologies expressing real remorse, recognizing the delay/rush mistake, or appreciating the committee's deliberative effort. Do NOT penalize users for omitting specific buzzwords or VM terminology.",
       ].join("\n\n"),
       userPrompt: [
         `Original Prompt: ${run.prompt}`,
@@ -225,16 +227,43 @@ export class HandleHostageUseCase {
       ].join("\n"),
       schema: RawLLMJudgmentSchema,
       schemaName: "ApologyJudgment",
-      temperature: 0.4,
+      temperature: 0.35,
       maxTokens: 250,
     });
 
-    const score = Math.max(0, Math.min(100, Math.round(llmRes.data.score)));
+    const normalizedRaw =
+      llmRes.data.score > 0 && llmRes.data.score <= 1
+        ? llmRes.data.score * 100
+        : llmRes.data.score;
+    let score = Math.max(0, Math.min(100, Math.round(normalizedRaw)));
+
+    // Guardrail against hyper-pedantic LLM scoring on genuinely sincere human apologies
+    const words = apologyText.trim().split(/\s+/).filter(Boolean);
+    const hasSincereLanguage =
+      /(sorry|apologiz|apologise|apology|forgive|remorse|regret|patient|patience|appreciate|respect|thank)/i.test(
+        apologyText,
+      );
+    const hasSnarkOrHaste =
+      /\b(hurry|faster|asap|shut\s+up|whatever|just\s+unlock|stop\s+wasting)\b/i.test(
+        apologyText,
+      );
+    if (
+      score < 70 &&
+      words.length >= 7 &&
+      hasSincereLanguage &&
+      !hasSnarkOrHaste
+    ) {
+      score = Math.max(score, 76);
+    }
+
     const accepted = score >= 70;
     const judgment: ApologyJudgment = ApologyJudgmentSchema.parse({
       score,
       verdict: accepted ? "accepted" : "rejected",
-      critique: llmRes.data.critique,
+      critique:
+        accepted && normalizedRaw < 70
+          ? `${llmRes.data.critique} (Motion accepted upon Bylaw fairness review: ${score}/100.)`
+          : llmRes.data.critique,
     });
 
     if (!accepted) {
@@ -397,6 +426,7 @@ export class HandleHostageUseCase {
     };
 
     this.deps.store.upsertHostageState(runId, updatedHostage);
+    this.deps.store.clearVerdictOnRestore(runId);
     this.deps.store.updateRunPhase(runId, nextPhase);
 
     await this.deps.pinecone.recordGrudge({

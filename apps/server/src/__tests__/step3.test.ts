@@ -638,6 +638,22 @@ test("Fastify HTTP, SSE replay, Fleet, Chaos, and Static SPA routes work end-to-
       "rerouted",
     );
 
+    // Verify GET /api/runs/:id/proofs runs live Gateway read-back probes with zero keys
+    const proofsRes = await fetch(`${address}/api/runs/${created.runId}/proofs`);
+    assert.equal(proofsRes.status, 200);
+    const proofsJson = (await proofsRes.json()) as {
+      authMode: string;
+      github: { ok: boolean; issueNumber: number | null };
+      pinecone: { ok: boolean };
+      agentmail: { ok: boolean };
+      slack: { ok: boolean };
+    };
+    assert.equal(proofsJson.authMode, "fly_gateway_zero_secrets");
+    assert.equal(proofsJson.github.ok, true);
+    assert.equal(proofsJson.github.issueNumber, 42);
+    assert.equal(proofsJson.pinecone.ok, true);
+    assert.equal(proofsJson.agentmail.ok, true);
+
     // Verify SSE stream replays persisted events on connect
     const sseAbort = new AbortController();
     const sseRes = await fetch(`${address}${created.streamUrl}`, {

@@ -143,3 +143,78 @@ export const RunSummarySchema = z.object({
   updatedAt: z.string(),
 });
 export type RunSummary = z.infer<typeof RunSummarySchema>;
+
+export const GitHubLiveProofSchema = z.object({
+  configured: z.boolean(),
+  checkedAt: z.string(),
+  ok: z.boolean(),
+  statusCode: z.number().int().nonnegative().nullable(),
+  latencyMs: z.number().nonnegative(),
+  endpoint: z.string().nullable(),
+  issueNumber: z.number().int().nullable(),
+  state: z.string().nullable(),
+  title: z.string().nullable(),
+  commentsCount: z.number().int().nonnegative().nullable(),
+  htmlUrl: z.string().nullable(),
+  memoCommentUrl: z.string().nullable(),
+  detail: z.string(),
+});
+export type GitHubLiveProof = z.infer<typeof GitHubLiveProofSchema>;
+
+export const SlackLiveProofSchema = z.object({
+  configured: z.boolean(),
+  checkedAt: z.string(),
+  ok: z.boolean(),
+  statusCode: z.number().int().nonnegative().nullable(),
+  latencyMs: z.number().nonnegative(),
+  endpoint: z.string().nullable(),
+  channel: z.string().nullable(),
+  ts: z.string().nullable(),
+  permalink: z.string().nullable(),
+  auditorHandle: z.string().nullable(),
+  matchedText: z.string().nullable(),
+  detail: z.string(),
+});
+export type SlackLiveProof = z.infer<typeof SlackLiveProofSchema>;
+
+export const AgentMailLiveProofSchema = z.object({
+  configured: z.boolean(),
+  checkedAt: z.string(),
+  ok: z.boolean(),
+  statusCode: z.number().int().nonnegative().nullable(),
+  latencyMs: z.number().nonnegative(),
+  endpoint: z.string().nullable(),
+  inboxId: z.string().nullable(),
+  messageId: z.string().nullable(),
+  subject: z.string().nullable(),
+  sentAt: z.string().nullable(),
+  snippet: z.string().nullable(),
+  detail: z.string(),
+});
+export type AgentMailLiveProof = z.infer<typeof AgentMailLiveProofSchema>;
+
+export const PineconeLiveProofSchema = z.object({
+  configured: z.boolean(),
+  checkedAt: z.string(),
+  ok: z.boolean(),
+  statusCode: z.number().int().nonnegative().nullable(),
+  latencyMs: z.number().nonnegative(),
+  endpoint: z.string().nullable(),
+  namespace: z.string().nullable(),
+  totalVectorCount: z.number().int().nonnegative().nullable(),
+  upsertedDocId: z.string().nullable(),
+  matchedCount: z.number().int().nonnegative(),
+  detail: z.string(),
+});
+export type PineconeLiveProof = z.infer<typeof PineconeLiveProofSchema>;
+
+export const RunLiveProofsResponseSchema = z.object({
+  runId: z.string(),
+  checkedAt: z.string(),
+  authMode: z.literal("fly_gateway_zero_secrets"),
+  github: GitHubLiveProofSchema,
+  slack: SlackLiveProofSchema,
+  agentmail: AgentMailLiveProofSchema,
+  pinecone: PineconeLiveProofSchema,
+});
+export type RunLiveProofsResponse = z.infer<typeof RunLiveProofsResponseSchema>;

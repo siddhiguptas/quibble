@@ -25,6 +25,7 @@ import {
   HandleHostageUseCase,
   HostageOperationError,
 } from "../../application/hostageUseCase.js";
+import { verifyRunLiveProofs } from "../../application/liveProofsService.js";
 import { RunEventBus } from "../../application/runEventBus.js";
 import {
   loadQuibbleConfig,
@@ -277,6 +278,18 @@ export async function createQuibbleServer(
       return reply.status(404).send({ error: `Run "${request.params.id}" not found` });
     }
     return summary;
+  });
+
+  app.get<{ Params: { id: string } }>("/api/runs/:id/proofs", async (request, reply) => {
+    const summary = store.getRunSummary(
+      request.params.id,
+      gateway.getHopSabotageStates(),
+      fleet.getFleetTelemetry(),
+    );
+    if (!summary) {
+      return reply.status(404).send({ error: `Run "${request.params.id}" not found` });
+    }
+    return verifyRunLiveProofs({ summary, config, gateway });
   });
 
   app.get<{ Params: { id: string } }>("/api/runs/:id/stream", async (request, reply) => {

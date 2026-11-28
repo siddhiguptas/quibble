@@ -184,6 +184,17 @@ export const HopStatusSchema = z.enum([
 ]);
 export type HopStatus = z.infer<typeof HopStatusSchema>;
 
+export const HopApiTraceSchema = z.object({
+  writeMethod: z.enum(["GET", "POST", "PUT", "PATCH", "INTERNAL"]),
+  writePath: z.string(),
+  writeStatus: z.number().int().nonnegative().nullable().optional(),
+  verifyMethod: z.enum(["GET", "POST", "INTERNAL"]).nullable().optional(),
+  verifyPath: z.string().nullable().optional(),
+  verifyStatus: z.number().int().nonnegative().nullable().optional(),
+  authMode: z.literal("fly_gateway_zero_secrets").default("fly_gateway_zero_secrets"),
+});
+export type HopApiTrace = z.infer<typeof HopApiTraceSchema>;
+
 export const HopReceiptSchema = z.object({
   hopId: HopIdSchema,
   order: z.number().int().min(1).max(8),
@@ -202,6 +213,7 @@ export const HopReceiptSchema = z.object({
   deadpanNote: z.string(),
   reroutedTo: z.string().nullable(),
   error: z.string().nullable(),
+  apiTrace: HopApiTraceSchema.nullable().optional(),
   timestamp: z.string(),
 });
 export type HopReceipt = z.infer<typeof HopReceiptSchema>;

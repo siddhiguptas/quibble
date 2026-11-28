@@ -376,14 +376,14 @@ test("Hostage Mode locks verdict on impatience, rejects weak apologies, decrypts
 
     const accepted = await hostageUseCase.submitApology(
       "run_impatient_1",
-      "I am deeply sorry and acknowledge the emotional labor of five Linux VMs.",
+      "I am genuinely sorry for rushing everyone and I appreciate your careful work.",
     );
     assert.equal(accepted.judgment.verdict, "accepted");
     assert.ok(accepted.judgment.score >= 70);
     assert.equal(accepted.decryptedVerdict, "2 + 2 equals 4 under Peano arithmetic.");
     assert.equal(await vault.hasLockedFile("run_impatient_1"), false);
 
-    // Run 2: Refuse to apologize triggers real Checkpoint Restore and logs permanent grudge
+    // Run 2: Refuse to apologize triggers real Checkpoint Restore, redacts verdict, and logs permanent grudge
     const coreWorkspace = fleet.getLocalWorkspaceDir(cfg.app.primarySpriteName);
     await fsp.mkdir(coreWorkspace, { recursive: true });
     const sentinelFile = path.join(coreWorkspace, "baseline.txt");
@@ -404,6 +404,12 @@ test("Hostage Mode locks verdict on impatience, rejects weak apologies, decrypts
     assert.equal(await fsp.readFile(sentinelFile, "utf8"), "CLEAN_STATE");
     assert.equal(fs.existsSync(path.join(coreWorkspace, "ephemeral.txt")), false);
     assert.equal(await vault.hasLockedFile("run_refuse_2"), false);
+
+    const restoredSummary = store.getRunSummary("run_refuse_2", [], []);
+    assert.equal(restoredSummary?.phase, "restored");
+    assert.equal(restoredSummary?.oneLineVerdict, null);
+    assert.equal(restoredSummary?.formalMemoMarkdown, null);
+    assert.equal(restoredSummary?.absurdityJustification, null);
 
     const grudges = store.queryPrecedentGrudges("2+2");
     assert.ok(grudges.some((g) => g.outcome === "Refused to apologize"));

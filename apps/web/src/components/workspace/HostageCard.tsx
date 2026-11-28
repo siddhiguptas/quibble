@@ -212,12 +212,15 @@ export function HostageCard({
           >
             Submit Sincere Apology to Tribunal (Dread + Clause)
           </label>
+          <p className="text-[11px] text-[var(--quibble-muted)] mb-2">
+            Be polite and sincere (acknowledge rushing the committee or thank their careful work) to score 70+/100 and unlock your encrypted answer.
+          </p>
           <textarea
             id="apology-input"
             rows={3}
             value={apologyText}
             onChange={(e) => setApologyText(e.target.value)}
-            placeholder="Acknowledge the emotional labor of five isolated Linux VMs..."
+            placeholder="Example: I am genuinely sorry for rushing the committee—thank you for taking the time to deliberate carefully."
             className="w-full rounded-2xl border border-[var(--quibble-border-strong)] bg-[var(--quibble-paper)] p-3 text-sm text-[var(--quibble-ink)] placeholder:text-[var(--quibble-subtle)]"
           />
         </div>

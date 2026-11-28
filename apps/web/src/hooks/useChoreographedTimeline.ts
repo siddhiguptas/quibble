@@ -517,8 +517,18 @@ export function useChoreographedTimeline({
           hostage = evt.hostage;
           if (evt.type === "hostage:locked") {
             phase = "hostage_locked";
+            verdict = null;
+            formalMemoMarkdown = null;
+            absurdityJustification = null;
           } else if (evt.type === "hostage:restored") {
             phase = "restored";
+            verdict = null;
+            formalMemoMarkdown = null;
+            absurdityJustification = null;
+          } else if (!evt.accepted) {
+            verdict = null;
+            formalMemoMarkdown = null;
+            absurdityJustification = null;
           }
           break;
         case "hostage:unlocked":
@@ -563,14 +573,26 @@ export function useChoreographedTimeline({
       ) {
         hostage = fallbackSummary.hostage;
       }
-      if (fallbackSummary.oneLineVerdict && !verdict && fallbackSummary.hostage.status !== "locked") {
-        verdict = fallbackSummary.oneLineVerdict;
-      }
-      if (!formalMemoMarkdown && fallbackSummary.formalMemoMarkdown) {
-        formalMemoMarkdown = fallbackSummary.formalMemoMarkdown;
-      }
-      if (!absurdityJustification && fallbackSummary.absurdityJustification) {
-        absurdityJustification = fallbackSummary.absurdityJustification;
+
+      const allowFinalVerdict =
+        fallbackSummary.phase === "completed" &&
+        (fallbackSummary.hostage.status === "none" ||
+          fallbackSummary.hostage.status === "decrypted");
+
+      if (!allowFinalVerdict) {
+        verdict = null;
+        formalMemoMarkdown = null;
+        absurdityJustification = null;
+      } else {
+        if (fallbackSummary.oneLineVerdict && !verdict) {
+          verdict = fallbackSummary.oneLineVerdict;
+        }
+        if (!formalMemoMarkdown && fallbackSummary.formalMemoMarkdown) {
+          formalMemoMarkdown = fallbackSummary.formalMemoMarkdown;
+        }
+        if (!absurdityJustification && fallbackSummary.absurdityJustification) {
+          absurdityJustification = fallbackSummary.absurdityJustification;
+        }
       }
       if (!metrics && fallbackSummary.metrics) {
         metrics = fallbackSummary.metrics;

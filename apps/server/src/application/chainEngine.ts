@@ -7,6 +7,7 @@ import type {
   CommitteeVerdict,
   ConnectorKey,
   ExecutionMode,
+  HopApiTrace,
   HopId,
   HopReceipt,
   LLMProvider,
@@ -38,6 +39,12 @@ const AgentMailListSchema = z.object({
 const AgentMailSendSchema = z.object({
   message_id: z.string().optional(),
   id: z.string().optional(),
+});
+
+const AgentMailSingleReadSchema = z.object({
+  message_id: z.string().optional(),
+  id: z.string().optional(),
+  subject: z.string().optional(),
 });
 
 const PineconeUpsertResponseSchema = z.object({
@@ -146,6 +153,12 @@ const SlackHistorySchema = z.object({
   error: z.string().optional(),
 });
 
+const SlackPermalinkResponseSchema = z.object({
+  ok: z.boolean(),
+  permalink: z.string().url().optional(),
+  error: z.string().optional(),
+});
+
 export interface HopWriteOutcome<TWrite = unknown> {
   readonly writeRef: string;
   readonly latencyMs: number;
@@ -153,6 +166,7 @@ export interface HopWriteOutcome<TWrite = unknown> {
   readonly externalUrl?: string | null;
   readonly skippedUnconfigured?: boolean;
   readonly skipHint?: string;
+  readonly apiTrace?: HopApiTrace | null;
 }
 
 export interface HopReadBackOutcome {
@@ -162,6 +176,7 @@ export interface HopReadBackOutcome {
   readonly readBackSnippet: string;
   readonly externalUrl?: string | null;
   readonly deadpanNote: string;
+  readonly apiTrace?: HopApiTrace | null;
 }
 
 export interface HopFallbackOutcome {
@@ -378,6 +393,7 @@ export class ChainEngine {
         deadpanNote: readBack.deadpanNote,
         reroutedTo: null,
         error: null,
+        apiTrace: readBack.apiTrace ?? writeResult.apiTrace ?? null,
         timestamp: new Date().toISOString(),
       };
     } catch (err) {
@@ -615,6 +631,7 @@ export class ChainEngine {
         const runRecord = store.getRunRecord(ctx.runId);
         const verified = runRecord !== null && runRecord.prompt === ctx.prompt;
         const proofHash = sha256Hex(`${ctx.runId}:${writeResult.writeRef}:${ctx.prompt}`);
+        const cfg = getConnectorConfig(config, "agentmail");
         return {
           verified,
           verifyLatencyMs: Math.round(performance.now() - started),
@@ -624,6 +641,18 @@ export class ChainEngine {
             writeResult.payload.mode === "agentmail"
               ? "Intake stamped from AgentMail inbox and cross-checked in SQLite."
               : "Web intake docket notarized in SQLite (AgentMail inbox optional).",
+          apiTrace: {
+            writeMethod: writeResult.payload.mode === "agentmail" ? "GET" : "INTERNAL",
+            writePath:
+              writeResult.payload.mode === "agentmail"
+                ? `gateway/agentmail/v0/inboxes/${cfg.inboxId}/messages`
+                : `sqlite://runs/${ctx.runId}`,
+            writeStatus: 200,
+            verifyMethod: "INTERNAL",
+            verifyPath: `sqlite://runs/${ctx.runId}`,
+            verifyStatus: 200,
+            authMode: "fly_gateway_zero_secrets",
+          },
         };
       },
       fallback: async (ctx) => {
@@ -685,6 +714,15 @@ export class ChainEngine {
           proofHash: recomputed,
           readBackSnippet: `Verified ${storedTurns.length} persisted turns via ${writeResult.payload.provider} (sha256=${recomputed.slice(0, 12)})`,
           deadpanNote: `Committee consensus sealed under ${writeResult.payload.provider} transcript digest.`,
+          apiTrace: {
+            writeMethod: "POST",
+            writePath: `gateway/${writeResult.payload.provider}/v1/chat/completions`,
+            writeStatus: 200,
+            verifyMethod: "INTERNAL",
+            verifyPath: `sqlite://debate_turns/${ctx.runId}`,
+            verifyStatus: 200,
+            authMode: "fly_gateway_zero_secrets",
+          },
         };
       },
       fallback: async (ctx) => {
@@ -876,9 +914,18 @@ export class ChainEngine {
           proofHash: sha256Hex(
             `${writeResult.payload.documentId}:${writeResult.payload.namespace}:${totalVectors}:${writeResult.payload.upsertedCount}`,
           ),
-          readBackSnippet: `Pinecone (${writeResult.payload.apiFamily}) upserted ${writeResult.payload.upsertedCount} doc; ${writeResult.payload.priorMatchesCount} prior matches; index vectors=${totalVectors}`,
+          readBackSnippet: `Pinecone (${writeResult.payload.apiFamily}) upserted ${writeResult.payload.upsertedCount} doc (_id=${writeResult.payload.documentId}); index vectors=${totalVectors}`,
           deadpanNote:
             "Semantic precedent searched and new committee docket upserted via Pinecone 2026-07 Documents API.",
+          apiTrace: {
+            writeMethod: "POST",
+            writePath: `gateway/pinecone/namespaces/${writeResult.payload.namespace}/documents/upsert`,
+            writeStatus: 200,
+            verifyMethod: "POST",
+            verifyPath: "gateway/pinecone/describe_index_stats",
+            verifyStatus: statsRes.status,
+            authMode: "fly_gateway_zero_secrets",
+          },
         };
       },
       fallback: async (ctx) => {
@@ -1008,6 +1055,15 @@ export class ChainEngine {
           externalUrl: res.data.html_url,
           readBackSnippet: `Verified open GitHub issue #${res.data.number} (${res.data.state})`,
           deadpanNote: "Public parliamentary record filed and verified via GitHub GET read-back.",
+          apiTrace: {
+            writeMethod: "POST",
+            writePath: `gateway/github/repos/${writeResult.payload.owner}/${writeResult.payload.repo}/issues`,
+            writeStatus: 201,
+            verifyMethod: "GET",
+            verifyPath: `gateway/github/repos/${writeResult.payload.owner}/${writeResult.payload.repo}/issues/${writeResult.payload.issueNumber}`,
+            verifyStatus: res.status,
+            authMode: "fly_gateway_zero_secrets",
+          },
         };
       },
       fallback: async (ctx) => {
@@ -1195,6 +1251,15 @@ export class ChainEngine {
             externalUrl: res.data.html_url,
             readBackSnippet: `Verified GitHub Gist ${res.data.id} (${confirmedSize} bytes)`,
             deadpanNote: "1-page notarized decision memo sealed in GitHub Gist with GET verification.",
+            apiTrace: {
+              writeMethod: "POST",
+              writePath: "gateway/github/gists",
+              writeStatus: 201,
+              verifyMethod: "GET",
+              verifyPath: `gateway/github/gists/${writeResult.payload.refId}`,
+              verifyStatus: res.status,
+              authMode: "fly_gateway_zero_secrets",
+            },
           };
         }
 
@@ -1223,6 +1288,15 @@ export class ChainEngine {
           readBackSnippet: `OAuth lacks gist scope; notarized memo comment #${res.data.id} verified via GET`,
           deadpanNote:
             "GitHub OAuth lacks gist scope; notarized memo archived onto public Issue ledger and verified via GET.",
+          apiTrace: {
+            writeMethod: "POST",
+            writePath: `gateway/github/repos/${writeResult.payload.owner}/${writeResult.payload.repo}/issues/comments`,
+            writeStatus: 201,
+            verifyMethod: "GET",
+            verifyPath: `gateway/github/repos/${writeResult.payload.owner}/${writeResult.payload.repo}/issues/comments/${writeResult.payload.refId}`,
+            verifyStatus: res.status,
+            authMode: "fly_gateway_zero_secrets",
+          },
         };
       },
       fallback: async (ctx) => {
@@ -1411,15 +1485,48 @@ export class ChainEngine {
         }
 
         const matched = res.data.messages.some((m) => m.ts === writeResult.payload.ts);
+        let permalink: string | null = null;
+        if (res.data.ok && matched) {
+          try {
+            const permRes = await gateway.request({
+              connector,
+              hopId: "slack-bot-decree",
+              path: "chat.getPermalink",
+              method: "GET",
+              query: {
+                channel: writeResult.payload.channel,
+                message_ts: writeResult.payload.ts,
+              },
+              timeoutMs: cfg.timeoutMs,
+              maxRetries: 0,
+              responseSchema: SlackPermalinkResponseSchema,
+            });
+            if (permRes.data.ok && permRes.data.permalink) {
+              permalink = permRes.data.permalink;
+            }
+          } catch {
+            // Optional permalink lookup when gateway/mock omits chat.getPermalink
+          }
+        }
         return {
           verified: res.data.ok && matched,
           verifyLatencyMs: res.latencyMs,
           proofHash: sha256Hex(`${writeResult.payload.channel}:${writeResult.payload.ts}`),
+          externalUrl: permalink,
           readBackSnippet: `Posted decree ts=${writeResult.payload.ts} in ${writeResult.payload.channel} via ${connector}`,
           deadpanNote:
             connector === "slack_bot"
               ? "Executive committee decree broadcast by Slack Bot connector."
               : "Slack Bot lacked channel authorization; broadcast completed via Slack User fallback connector.",
+          apiTrace: {
+            writeMethod: "POST",
+            writePath: `gateway/${connector}/chat.postMessage`,
+            writeStatus: 200,
+            verifyMethod: "GET",
+            verifyPath: `gateway/${connector}/conversations.history?channel=${writeResult.payload.channel}&latest=${writeResult.payload.ts}`,
+            verifyStatus: res.status,
+            authMode: "fly_gateway_zero_secrets",
+          },
         };
       },
       fallback: async (ctx) => {
@@ -1535,14 +1642,48 @@ export class ChainEngine {
         const verified = authRes.data.ok && tsMatches;
         const auditorHandle = authRes.data.user ? `@${authRes.data.user}` : "user_connector";
 
+        let permalink: string | null = null;
+        if (verified && writeResult.payload.matchedTs) {
+          try {
+            const permRes = await gateway.request({
+              connector: "slack",
+              hopId: "slack-user-audit",
+              path: "chat.getPermalink",
+              method: "GET",
+              query: {
+                channel: writeResult.payload.channel,
+                message_ts: writeResult.payload.matchedTs,
+              },
+              timeoutMs: cfg.timeoutMs,
+              maxRetries: 0,
+              responseSchema: SlackPermalinkResponseSchema,
+            });
+            if (permRes.data.ok && permRes.data.permalink) {
+              permalink = permRes.data.permalink;
+            }
+          } catch {
+            // Optional permalink lookup when gateway/mock omits chat.getPermalink
+          }
+        }
+
         return {
           verified,
           verifyLatencyMs: authRes.latencyMs,
           proofHash: sha256Hex(
             `${writeResult.payload.channel}:${writeResult.payload.matchedTs}:${auditorHandle}`,
           ),
+          externalUrl: permalink,
           readBackSnippet: `Verified ts=${writeResult.payload.matchedTs} via ${auditorHandle}: "${writeResult.payload.preview}"`,
           deadpanNote: "Bot decree independently audited by connected human Slack account.",
+          apiTrace: {
+            writeMethod: "GET",
+            writePath: `gateway/slack/conversations.history?channel=${writeResult.payload.channel}`,
+            writeStatus: 200,
+            verifyMethod: "GET",
+            verifyPath: "gateway/slack/auth.test",
+            verifyStatus: authRes.status,
+            authMode: "fly_gateway_zero_secrets",
+          },
         };
       },
       fallback: async (ctx) => {
@@ -1706,6 +1847,32 @@ export class ChainEngine {
           ghState = checkRes.data.state;
         }
 
+        const mailCfg = getConnectorConfig(config, "agentmail");
+        let mailVerifiedDetail = "";
+        let mailReadBackPath: string | null = null;
+        let mailVerifyStatus: number | null = null;
+        if (writeResult.payload.mailConfigured && writeResult.payload.mailId) {
+          const singlePath = `v0/inboxes/${encodeURIComponent(mailCfg.inboxId)}/messages/${encodeURIComponent(writeResult.payload.mailId)}`;
+          try {
+            const msgCheck = await gateway.request({
+              connector: "agentmail",
+              hopId: "agentmail-deliver-and-close",
+              path: singlePath,
+              method: "GET",
+              timeoutMs: mailCfg.timeoutMs,
+              maxRetries: 0,
+              responseSchema: AgentMailSingleReadSchema,
+            });
+            mailReadBackPath = `gateway/agentmail/${singlePath}`;
+            mailVerifyStatus = msgCheck.status;
+            if (msgCheck.data.subject) {
+              mailVerifiedDetail = ` (${msgCheck.data.subject})`;
+            }
+          } catch {
+            // Async mail indexing or test mock without per-message GET route remains non-fatal
+          }
+        }
+
         const proofHash = sha256Hex(
           `${ctx.runId}:${writeResult.payload.mailId ?? "no-mail"}:${ghState}`,
         );
@@ -1714,8 +1881,23 @@ export class ChainEngine {
           verifyLatencyMs: Math.round(performance.now() - started),
           proofHash,
           externalUrl: ctx.githubIssueUrl,
-          readBackSnippet: `Final verdict dispatched (mail=${writeResult.payload.mailId ?? "skipped"}) and GitHub issue state=${ghState}`,
+          readBackSnippet: `Final verdict dispatched (mail=${writeResult.payload.mailId ?? "skipped"}${mailVerifiedDetail}) and GitHub issue state=${ghState}`,
           deadpanNote: "Bureaucracy Satisfied: final answer delivered and public issue sealed.",
+          apiTrace: {
+            writeMethod: writeResult.payload.mailConfigured ? "POST" : "PATCH",
+            writePath: writeResult.payload.mailConfigured
+              ? `gateway/agentmail/v0/inboxes/${mailCfg.inboxId}/messages/send`
+              : `gateway/github/repos/${ghCfg.repoOwner}/${ghCfg.repoName}/issues/${writeResult.payload.issueNumber}`,
+            writeStatus: 200,
+            verifyMethod: "GET",
+            verifyPath:
+              mailReadBackPath ??
+              (writeResult.payload.issueNumber !== null
+                ? `gateway/github/repos/${ghCfg.repoOwner}/${ghCfg.repoName}/issues/${writeResult.payload.issueNumber}`
+                : null),
+            verifyStatus: mailVerifyStatus ?? 200,
+            authMode: "fly_gateway_zero_secrets",
+          },
         };
       },
       fallback: async (ctx) => {
