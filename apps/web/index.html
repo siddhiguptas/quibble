@@ -6,12 +6,14 @@
     <title>quibble | The Overthinking Committee on Fly.io Sprites</title>
     <link rel="icon" type="image/svg+xml" href="/quibble-icon.svg" />
     <link rel="apple-touch-icon" href="/quibble-icon.svg" />
-    <meta name="theme-color" content="#08080A" />
+    <meta name="theme-color" content="#F7F4EB" />
     <script>
       try {
         var savedTheme = localStorage.getItem('quibble_theme');
-        if (savedTheme !== 'light') {
+        if (savedTheme === 'dark') {
           document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
         }
       } catch (e) {}
     </script>

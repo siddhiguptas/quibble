@@ -9,14 +9,14 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  theme: "dark",
+  theme: "light",
   toggleTheme: () => {},
   setTheme: () => {},
 });
 
 function readInitialTheme(): Theme {
   if (typeof window === "undefined") {
-    return "dark";
+    return "light";
   }
   try {
     const saved = window.localStorage.getItem("quibble_theme");
@@ -24,9 +24,9 @@ function readInitialTheme(): Theme {
       return saved;
     }
   } catch {
-    // Storage access unavailable; fall back to default dark theme
+    // Storage access unavailable; fall back to default light theme
   }
-  return "dark";
+  return "light";
 }
 
 function applyThemeClass(next: Theme): void {
@@ -37,6 +37,10 @@ function applyThemeClass(next: Theme): void {
     document.documentElement.classList.add("dark");
   } else {
     document.documentElement.classList.remove("dark");
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute("content", next === "dark" ? "#08080A" : "#F7F4EB");
   }
 }
 
