@@ -9,7 +9,7 @@ const ALLOWED_TRANSITIONS: Readonly<Record<CommitteePhase, readonly CommitteePha
   voting: ["dispatching_chain", "completed", "hostage_locked", "failed"],
   dispatching_chain: ["completed", "hostage_locked", "failed"],
   completed: ["hostage_locked"],
-  hostage_locked: ["completed", "restored", "failed"],
+  hostage_locked: ["dispatching_chain", "completed", "restored", "failed"],
   restored: [],
   failed: [],
 };

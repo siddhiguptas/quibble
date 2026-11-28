@@ -5,8 +5,13 @@ import {
   ApologyJudgmentSchema,
   type AbsurdityMetrics,
   type ApologyJudgment,
+  type HopReceipt,
   type HostageState,
 } from "@quibble/shared";
+import {
+  calculateAbsurdityMetrics,
+  countWords,
+} from "../domain/absurdity.js";
 import {
   combineImpatienceSignals,
   detectImpatienceHeuristic,
@@ -21,6 +26,7 @@ import type { LLMRouter } from "../infrastructure/llm/LLMRouter.js";
 import type { SqliteStateStore } from "../infrastructure/persistence/SqliteStateStore.js";
 import type { SpriteFleetManager } from "../infrastructure/sprites/SpriteFleetManager.js";
 import type { HostageVault } from "../infrastructure/vault/hostageVault.js";
+import type { ChainEngine } from "./chainEngine.js";
 import type { RunEventBus } from "./runEventBus.js";
 
 const RawLLMJudgmentSchema = z.object({
@@ -48,6 +54,7 @@ export interface HandleHostageDependencies {
   readonly pinecone: PineconeMemoryClient;
   readonly agentMail: AgentMailClient;
   readonly eventBus: RunEventBus;
+  readonly chainEngine?: ChainEngine;
   readonly memosDir: string;
   readonly artifactsDir: string;
   readonly mailPollIntervalMs?: number;
@@ -304,9 +311,30 @@ export class HandleHostageUseCase {
       attempts: currentHostage.attempts + 1,
     };
 
-    const nextPhase = transitionPhase(run.phase, "completed");
+    const existingHops = this.deps.store.listHopReceipts(runId);
+    const shouldDispatchChain =
+      Boolean(this.deps.chainEngine) && existingHops.length === 0;
+
     this.deps.store.upsertHostageState(runId, updatedHostage);
-    this.deps.store.updateRunPhase(runId, nextPhase);
+
+    const unlockedAt = new Date().toISOString();
+    this.deps.eventBus.emit({
+      type: "hostage:apology_graded",
+      runId,
+      sincerityScore: score,
+      accepted: true,
+      critique: judgment.critique,
+      hostage: updatedHostage,
+      timestamp: unlockedAt,
+    });
+    this.deps.eventBus.emit({
+      type: "hostage:unlocked",
+      runId,
+      oneLineVerdict: decryptedVerdict,
+      sincerityScore: score,
+      hostage: updatedHostage,
+      timestamp: unlockedAt,
+    });
 
     await this.deps.pinecone.recordGrudge({
       id: `grudge-forgiven-${runId}`,
@@ -314,6 +342,118 @@ export class HandleHostageUseCase {
       offense: currentHostage.offenseReason ?? "Impatience",
       outcome: `Apology accepted at ${score}/100 sincerity; vault decrypted`,
     });
+
+    if (shouldDispatchChain && this.deps.chainEngine) {
+      const dispatchStartedMs = performance.now();
+      const dispatchingPhase = transitionPhase(run.phase, "dispatching_chain");
+      this.deps.store.updateRunPhase(runId, dispatchingPhase);
+      this.deps.eventBus.emit({
+        type: "run:state",
+        runId,
+        prompt: run.prompt,
+        phase: dispatchingPhase,
+        executionMode: run.executionMode,
+        detail: `Apology accepted (${score}/100). AES-256-GCM vault unlocked; routing verdict across 8 Fly Connectors.`,
+        timestamp: new Date().toISOString(),
+      });
+
+      const unlockedSummary = this.deps.store.getRunSummary(runId, [], []);
+      const turns = unlockedSummary?.turns ?? this.deps.store.listDebateTurns(runId);
+      const verification = unlockedSummary?.verification ?? null;
+      const totalDebateWords = turns.reduce((sum, t) => sum + countWords(t.message), 0);
+      const verificationLines = verification
+        ? verification.stdout
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean).length
+        : 0;
+      const formalMemoMarkdown =
+        unlockedSummary?.formalMemoMarkdown ??
+        `# Formal Committee Memorandum\n\n**Docket:** \`${runId}\`\n\n**Prompt:** ${run.prompt}\n\n**Verdict:** ${decryptedVerdict}\n`;
+      const absurdityJustification =
+        unlockedSummary?.absurdityJustification ??
+        "Released following verified human contrition and notarized across all 8 Fly Connectors.";
+
+      let dispatchedHops: readonly HopReceipt[] = [];
+      try {
+        dispatchedHops = await this.deps.chainEngine.executeChain({
+          runId,
+          prompt: run.prompt,
+          executionMode: run.executionMode,
+          verdict: {
+            oneLineAnswer: decryptedVerdict,
+            formalMemoMarkdown,
+            absurdityJustification,
+            impatienceDetected: true,
+          },
+          turns,
+          verification,
+          recipientEmail: run.recipientEmail,
+        });
+      } catch {
+        dispatchedHops = this.deps.store.listHopReceipts(runId);
+      }
+
+      const chainLatencyMs = Math.max(
+        performance.now() - dispatchStartedMs,
+        dispatchedHops.reduce((sum, h) => sum + h.latencyMs, 0),
+      );
+      const hopsVerified = dispatchedHops.filter(
+        (h) => h.status === "verified" || h.status === "rerouted",
+      ).length;
+      const priorMetrics = unlockedSummary?.metrics;
+      const finalMetrics = calculateAbsurdityMetrics({
+        prompt: run.prompt,
+        debateTurns: priorMetrics?.debateTurns ?? turns.length,
+        totalDebateWords: priorMetrics?.totalDebateWords ?? totalDebateWords,
+        linuxVerificationLines: priorMetrics?.linuxVerificationLines ?? verificationLines,
+        hopsVerified,
+        totalLatencyMs: (priorMetrics?.totalLatencyMs ?? 0) + chainLatencyMs,
+        timeWastedMs: (priorMetrics?.timeWastedMs ?? 0) + chainLatencyMs,
+        tokensBurned: priorMetrics?.tokensBurned ?? 0,
+        derailCount: priorMetrics?.derailCount ?? 0,
+      });
+      this.deps.store.updateMetrics(runId, finalMetrics);
+      this.deps.eventBus.emit({
+        type: "telemetry:update",
+        runId,
+        metrics: finalMetrics,
+        llmMetrics: this.deps.llmRouter.getMetrics(),
+        timestamp: new Date().toISOString(),
+      });
+
+      const completedPhase = transitionPhase(dispatchingPhase, "completed");
+      this.deps.store.updateRunPhase(runId, completedPhase);
+      const completedAt = new Date().toISOString();
+      this.deps.eventBus.emit({
+        type: "run:state",
+        runId,
+        prompt: run.prompt,
+        phase: completedPhase,
+        executionMode: run.executionMode,
+        detail: `Vault unlocked & ${hopsVerified}/8 live connectors verified.`,
+        timestamp: completedAt,
+      });
+      this.deps.eventBus.emit({
+        type: "run:complete",
+        runId,
+        oneLineVerdict: decryptedVerdict,
+        formalMemoMarkdown,
+        absurdityJustification,
+        metrics: finalMetrics,
+        decrypted: true,
+        timestamp: completedAt,
+      });
+
+      return {
+        judgment,
+        hostage: updatedHostage,
+        decryptedVerdict,
+      };
+    }
+
+    const nextPhase = transitionPhase(run.phase, "completed");
+    this.deps.store.updateRunPhase(runId, nextPhase);
 
     const summary = this.deps.store.getRunSummary(runId, [], []);
     const metrics: AbsurdityMetrics = summary?.metrics ?? {
@@ -330,23 +470,6 @@ export class HandleHostageUseCase {
     };
 
     const now = new Date().toISOString();
-    this.deps.eventBus.emit({
-      type: "hostage:apology_graded",
-      runId,
-      sincerityScore: score,
-      accepted: true,
-      critique: judgment.critique,
-      hostage: updatedHostage,
-      timestamp: now,
-    });
-    this.deps.eventBus.emit({
-      type: "hostage:unlocked",
-      runId,
-      oneLineVerdict: decryptedVerdict,
-      sincerityScore: score,
-      hostage: updatedHostage,
-      timestamp: now,
-    });
     this.deps.eventBus.emit({
       type: "run:state",
       runId,

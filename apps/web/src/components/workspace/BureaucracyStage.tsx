@@ -262,7 +262,7 @@ function buildLiveBanner(props: BureaucracyStageProps): {
     const rerouteSuffix =
       reroutes.length > 0 ? ` · ${reroutes.length} Article 9 reroute` : "";
     return {
-      text: `CASE CLOSED · 1 simple call refused -> 5 Sprites & ${hopVerifiedCount || 8} live apps verified${rerouteSuffix}`,
+      text: `CASE CLOSED · 1 simple call refused -> 5 Sprites & ${hopVerifiedCount} live ${hopVerifiedCount === 1 ? "app" : "apps"} verified${rerouteSuffix}`,
       pillClass:
         "border-emerald-600/25 bg-[#C2F2D6]/60 text-emerald-900 dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/12 dark:text-[#CCFF00]",
       dotClass: "bg-emerald-600 dark:bg-[#CCFF00]",

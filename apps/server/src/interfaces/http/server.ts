@@ -119,6 +119,7 @@ export async function createQuibbleServer(
     llmRouter,
     pinecone,
     agentMail,
+    chainEngine,
     eventBus,
     memosDir: paths.memosDir,
     artifactsDir: paths.artifactsDir,

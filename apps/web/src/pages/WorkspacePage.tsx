@@ -330,8 +330,8 @@ export function WorkspacePage() {
             }
           : prev,
       );
+      await loadRunSnapshot(activeRunId);
       void refreshSidebarAndFleet();
-      void loadRunSnapshot(activeRunId);
     } finally {
       setApologySubmitting(false);
     }

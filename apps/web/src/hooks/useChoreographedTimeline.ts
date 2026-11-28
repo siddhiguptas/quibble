@@ -534,7 +534,6 @@ export function useChoreographedTimeline({
         case "hostage:unlocked":
           hostage = evt.hostage;
           verdict = evt.oneLineVerdict;
-          phase = "completed";
           break;
         case "telemetry:update":
           metrics = evt.metrics;

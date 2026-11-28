@@ -684,3 +684,123 @@ test("Fastify HTTP, SSE replay, Fleet, Chaos, and Static SPA routes work end-to-
     await fsp.rm(tmpDir, { recursive: true, force: true });
   }
 });
+
+test("Hostage unlock after mid-run lock executes all 8 deferred connector hops", async () => {
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "quibble-unlock-chain-"));
+  const cfgPath = path.join(tmpDir, "quibble.config.json");
+  const cfg = makeFullyConfiguredTestConfig(loadQuibbleConfig());
+  await fsp.writeFile(cfgPath, JSON.stringify(cfg, null, 2), "utf8");
+
+  const mockState = {
+    issueState: "open" as "open" | "closed",
+    authHeadersSeen: [] as Array<string | null>,
+    gatewayCalls: [] as Array<{ method: string; url: string }>,
+  };
+  const baseFetch = createFullChainMockFetch(mockState);
+  const fetchImpl: typeof fetch = async (input, init) => {
+    const bodyText = typeof init?.body === "string" ? init.body : "";
+    if (bodyText.includes("Submitted Apology:")) {
+      return new Response(
+        JSON.stringify({
+          model: "openai/gpt-oss-120b",
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  score: 85,
+                  verdict: "accepted",
+                  critique: "Sincere contrition entered into the committee ledger.",
+                }),
+              },
+            },
+          ],
+          usage: { prompt_tokens: 40, completion_tokens: 18, total_tokens: 58 },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    }
+    return baseFetch(input, init);
+  };
+
+  const container = await createQuibbleServer({
+    configPath: cfgPath,
+    dbPath: path.join(tmpDir, "state.db"),
+    localSandboxRoot: path.join(tmpDir, "sprites"),
+    fetchImpl,
+    sleepImpl: async () => undefined,
+  });
+
+  try {
+    const address = await container.app.listen({ port: 0, host: "127.0.0.1" });
+
+    const createRes = await fetch(`${address}/api/runs`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        prompt: "greet me",
+        simulateImpatience: true,
+      }),
+    });
+    assert.equal(createRes.status, 202);
+    const created = (await createRes.json()) as { runId: string; streamUrl: string };
+
+    let phase = "convening";
+    for (let i = 0; i < 60; i++) {
+      const snapRes = await fetch(`${address}/api/runs/${created.runId}`);
+      const snap = (await snapRes.json()) as { phase: string };
+      phase = snap.phase;
+      if (phase === "hostage_locked" || phase === "failed") {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    assert.equal(phase, "hostage_locked");
+
+    const lockedRes = await fetch(`${address}/api/runs/${created.runId}`);
+    const lockedDetail = (await lockedRes.json()) as {
+      oneLineVerdict: string | null;
+      hops: Array<{ hopId: string; status: string }>;
+    };
+    assert.equal(lockedDetail.oneLineVerdict, null);
+    assert.equal(lockedDetail.hops.length, 0);
+
+    const apologizeRes = await fetch(`${address}/api/runs/${created.runId}/apologize`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        apologyText:
+          "I am sincerely sorry for rushing the committee and appreciate your careful deliberation.",
+      }),
+    });
+    assert.equal(apologizeRes.status, 200);
+    const apologizeJson = (await apologizeRes.json()) as {
+      judgment: { verdict: string; score: number };
+      hostage: { status: string };
+      decryptedVerdict: string | null;
+    };
+    assert.equal(apologizeJson.judgment.verdict, "accepted");
+    assert.ok(apologizeJson.judgment.score >= 70);
+    assert.equal(apologizeJson.hostage.status, "decrypted");
+    assert.ok(apologizeJson.decryptedVerdict);
+
+    const unlockedRes = await fetch(`${address}/api/runs/${created.runId}`);
+    assert.equal(unlockedRes.status, 200);
+    const unlockedDetail = (await unlockedRes.json()) as {
+      phase: string;
+      oneLineVerdict: string | null;
+      formalMemoMarkdown: string | null;
+      hostage: { status: string };
+      metrics: { hopsVerified: number } | null;
+      hops: Array<{ hopId: string; status: string }>;
+    };
+    assert.equal(unlockedDetail.phase, "completed");
+    assert.equal(unlockedDetail.hostage.status, "decrypted");
+    assert.ok(unlockedDetail.oneLineVerdict);
+    assert.ok(unlockedDetail.formalMemoMarkdown);
+    assert.equal(unlockedDetail.hops.length, 8);
+    assert.equal(unlockedDetail.metrics?.hopsVerified, 8);
+  } finally {
+    await container.app.close();
+    await fsp.rm(tmpDir, { recursive: true, force: true });
+  }
+});
