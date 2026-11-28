@@ -1,0 +1,270 @@
+import {
+  ArrowLeft,
+  ChatCircleDots,
+  CheckCircle,
+  Link as LinkIcon,
+  LockSimple,
+  Plus,
+  ShieldCheck,
+  SidebarSimple,
+  WarningOctagon,
+} from "@phosphor-icons/react";
+import type { RunListItem, RunListResponse } from "@quibble/shared";
+import { Mascot } from "../Mascot.js";
+import { RouterLink } from "../../lib/router.js";
+
+export type WorkspaceFocusSection =
+  | "committee"
+  | "chain"
+  | "hostage"
+  | "env-proof";
+
+export interface SidebarProps {
+  readonly open: boolean;
+  readonly collapsed: boolean;
+  readonly onToggleCollapse: () => void;
+  readonly onCloseMobile: () => void;
+  readonly onNewCommittee: () => void;
+  readonly activeSection: WorkspaceFocusSection;
+  readonly onSelectSection: (section: WorkspaceFocusSection) => void;
+  readonly runs: RunListResponse;
+  readonly activeRunId: string | null;
+  readonly onSelectRun: (runId: string) => void;
+  readonly readySpritesCount: number;
+  readonly executionModeLabel: string;
+}
+
+function RunStatusIndicator({ item }: { readonly item: RunListItem }) {
+  if (item.phase === "hostage_locked" || item.hostageStatus === "apology_rejected") {
+    return (
+      <span className="inline-flex items-center gap-1 shrink-0 text-[#b4234c]" title="Hostage locked">
+        <LockSimple size={13} weight="bold" aria-hidden="true" />
+      </span>
+    );
+  }
+  if (item.phase === "completed") {
+    return (
+      <span className="inline-flex items-center gap-1 shrink-0 text-[#15803d]" title="Completed">
+        <CheckCircle size={13} weight="fill" aria-hidden="true" />
+      </span>
+    );
+  }
+  if (item.phase === "failed" || item.phase === "restored") {
+    return (
+      <span className="inline-flex items-center gap-1 shrink-0 text-[var(--quibble-muted)]" title={item.phase}>
+        <WarningOctagon size={13} weight="bold" aria-hidden="true" />
+      </span>
+    );
+  }
+  return (
+    <span
+      className="inline-block h-2 w-2 shrink-0 rounded-full bg-[var(--quibble-tangerine)] pulse-mint"
+      aria-hidden="true"
+    />
+  );
+}
+
+export function Sidebar({
+  open,
+  collapsed,
+  onToggleCollapse,
+  onCloseMobile,
+  onNewCommittee,
+  activeSection,
+  onSelectSection,
+  runs,
+  activeRunId,
+  onSelectRun,
+  readySpritesCount,
+  executionModeLabel,
+}: SidebarProps) {
+  const navItems: ReadonlyArray<{
+    readonly id: WorkspaceFocusSection;
+    readonly label: string;
+    readonly icon: typeof ChatCircleDots;
+  }> = [
+    { id: "committee", label: "Committee Room", icon: ChatCircleDots },
+    { id: "chain", label: "Connector Chain", icon: LinkIcon },
+    { id: "hostage", label: "Hostage Vault", icon: LockSimple },
+    { id: "env-proof", label: "Zero-Secret Proof", icon: ShieldCheck },
+  ];
+
+  const renderRunGroup = (title: string, items: readonly RunListItem[]) => {
+    if (items.length === 0) {
+      return null;
+    }
+    return (
+      <div className="mb-4">
+        <p className="px-2.5 mb-1.5 text-[10px] font-mono-code uppercase tracking-wider text-[var(--quibble-muted)]">
+          {title}
+        </p>
+        <ul className="space-y-1">
+          {items.map((item) => {
+            const active = item.runId === activeRunId;
+            return (
+              <li key={item.runId}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectRun(item.runId);
+                    onCloseMobile();
+                  }}
+                  className={`w-full flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[var(--quibble-paper)] font-semibold text-[var(--quibble-ink)] border border-[var(--quibble-border)] shadow-xs"
+                      : "text-[var(--quibble-muted)] hover:bg-[var(--quibble-paper)]/70 hover:text-[var(--quibble-ink)]"
+                  }`}
+                >
+                  <span className="truncate">{item.prompt}</span>
+                  <RunStatusIndicator item={item} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  };
+
+  if (collapsed) {
+    return (
+      <aside className="hidden lg:flex w-16 shrink-0 flex-col items-center justify-between py-4 quibble-ivory-panel">
+        <div className="flex flex-col items-center gap-3">
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label="Expand sidebar"
+            className="rounded-xl p-2 hover:bg-[var(--quibble-paper)] cursor-pointer"
+          >
+            <SidebarSimple size={18} weight="duotone" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={onNewCommittee}
+            aria-label="New committee session"
+            className="rounded-full bg-[var(--quibble-ink)] p-2.5 text-[var(--quibble-ivory)] cursor-pointer"
+          >
+            <Plus size={16} weight="bold" aria-hidden="true" />
+          </button>
+        </div>
+        <RouterLink
+          to="/"
+          aria-label="Return to landing page"
+          className="rounded-xl p-2 text-[var(--quibble-muted)] hover:text-[var(--quibble-ink)]"
+        >
+          <ArrowLeft size={18} aria-hidden="true" />
+        </RouterLink>
+      </aside>
+    );
+  }
+
+  return (
+    <>
+      {open && (
+        <div
+          className="fixed inset-0 z-30 bg-black/20 backdrop-blur-[1px] lg:hidden"
+          onClick={onCloseMobile}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        aria-label="Workspace navigation"
+        className={`fixed inset-y-3 left-3 z-40 flex w-[260px] shrink-0 flex-col justify-between quibble-ivory-panel p-3.5 transition-transform lg:static lg:translate-x-0 ${
+          open ? "translate-x-0" : "-translate-x-[115%]"
+        }`}
+      >
+        <div className="flex flex-col min-h-0 flex-1">
+          {/* Brand Row */}
+          <div className="flex items-center justify-between gap-2 px-1 pb-3">
+            <RouterLink to="/" className="flex items-center gap-2 no-underline text-inherit">
+              <Mascot persona="quibble" size={28} />
+              <span className="text-lg font-extrabold tracking-tight">quibble</span>
+            </RouterLink>
+            <button
+              type="button"
+              onClick={() => {
+                onToggleCollapse();
+                onCloseMobile();
+              }}
+              aria-label="Collapse sidebar"
+              className="rounded-xl p-1.5 text-[var(--quibble-muted)] hover:bg-[var(--quibble-paper)] hover:text-[var(--quibble-ink)] cursor-pointer"
+            >
+              <SidebarSimple size={18} weight="duotone" aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Primary Action Pill */}
+          <button
+            type="button"
+            onClick={() => {
+              onNewCommittee();
+              onCloseMobile();
+            }}
+            className="mb-4 flex w-full items-center justify-center gap-2 rounded-full bg-[var(--quibble-ink)] px-4 py-2.5 text-sm font-medium text-[var(--quibble-ivory)] shadow-sm transition-transform hover:-translate-y-0.5 cursor-pointer"
+          >
+            <Plus size={16} weight="bold" aria-hidden="true" />
+            <span>New Committee</span>
+          </button>
+
+          {/* Section Navigation */}
+          <nav aria-label="Workspace views" className="space-y-1 mb-4">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isSelected = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectSection(item.id);
+                    onCloseMobile();
+                  }}
+                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors cursor-pointer ${
+                    isSelected
+                      ? "bg-[var(--quibble-paper)] font-semibold text-[var(--quibble-ink)] border border-[var(--quibble-border)]"
+                      : "text-[var(--quibble-muted)] hover:bg-[var(--quibble-paper)]/65 hover:text-[var(--quibble-ink)]"
+                  }`}
+                >
+                  <Icon size={17} weight="duotone" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+            <RouterLink
+              to="/"
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-[var(--quibble-muted)] hover:bg-[var(--quibble-paper)]/65 hover:text-[var(--quibble-ink)] no-underline"
+            >
+              <ArrowLeft size={17} weight="duotone" aria-hidden="true" />
+              <span>Landing Page</span>
+            </RouterLink>
+          </nav>
+
+          {/* Chronological Run History */}
+          <div className="min-h-0 flex-1 overflow-y-auto pr-1 border-t border-[var(--quibble-border)] pt-3">
+            {runs.runs.length === 0 ? (
+              <p className="px-2.5 text-xs text-[var(--quibble-muted)]">
+                No committee dockets recorded yet.
+              </p>
+            ) : (
+              <>
+                {renderRunGroup("TODAY", runs.today)}
+                {renderRunGroup("EARLIER", runs.earlier)}
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Bottom Fleet Status Footer */}
+        <div className="mt-3 rounded-2xl border border-[var(--quibble-border)] bg-[var(--quibble-paper)] p-3">
+          <div className="flex items-center gap-2 text-xs font-semibold">
+            <span className="h-2 w-2 rounded-full bg-[#15803d] pulse-mint" aria-hidden="true" />
+            <span>{readySpritesCount} Sprites Ready</span>
+          </div>
+          <p className="mt-0.5 text-[11px] font-mono-code text-[var(--quibble-muted)]">
+            0 Keys on Disk · {executionModeLabel}
+          </p>
+        </div>
+      </aside>
+    </>
+  );
+}
