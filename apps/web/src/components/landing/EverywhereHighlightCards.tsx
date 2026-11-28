@@ -167,29 +167,31 @@ export const EverywhereHighlightCards: React.FC = () => {
       </div>
 
       {/* Horizontal Legend Bar with 4 Colored Dots */}
-      <div
-        className={`mt-8 py-3.5 px-6 rounded-full border shadow-xs inline-flex flex-wrap items-center justify-center gap-5 sm:gap-8 text-xs font-mono font-medium transition-colors ${
-          isLight
-            ? 'bg-white border-black/10 text-[#5E5A54]'
-            : 'bg-[#121216] border-white/10 text-[#8E8E98]'
-        }`}
-      >
-        <span className="flex items-center gap-2">
-          <span className={`w-2 h-2 rounded-full ${isLight ? 'bg-[#7A8718]' : 'bg-[#3B82F6]'}`} />
-          <span>Zero keys on disk</span>
-        </span>
-        <span className="flex items-center gap-2">
-          <span className={`w-2 h-2 rounded-full ${isLight ? 'bg-emerald-500' : 'bg-[#CCFF00]'}`} />
-          <span>8 verified connectors</span>
-        </span>
-        <span className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
-          <span>Reduced motion respected</span>
-        </span>
-        <span className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-[#EF4444]" />
-          <span>Built for Hacksgiving 2026</span>
-        </span>
+      <div className="mt-8 flex justify-center">
+        <div
+          className={`py-3.5 px-6 rounded-full border shadow-xs inline-flex flex-wrap items-center justify-center gap-5 sm:gap-8 text-xs font-mono font-medium transition-colors ${
+            isLight
+              ? 'bg-white border-black/10 text-[#5E5A54]'
+              : 'bg-[#121216] border-white/10 text-[#8E8E98]'
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <span className={`w-2 h-2 rounded-full ${isLight ? 'bg-[#7A8718]' : 'bg-[#3B82F6]'}`} />
+            <span>Zero keys on disk</span>
+          </span>
+          <span className="flex items-center gap-2">
+            <span className={`w-2 h-2 rounded-full ${isLight ? 'bg-emerald-500' : 'bg-[#CCFF00]'}`} />
+            <span>8 verified connectors</span>
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
+            <span>Reduced motion respected</span>
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#EF4444]" />
+            <span>Built for Hacksgiving 2026</span>
+          </span>
+        </div>
       </div>
     </section>
   );
