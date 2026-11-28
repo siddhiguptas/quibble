@@ -9,6 +9,10 @@ export interface MascotProps {
   badge?: string;
   roleTitle?: string;
   expression?: 'default' | 'suspicious' | 'panicked' | 'sleepy' | 'smug';
+  pupilOffset?: { readonly x: number; readonly y: number };
+  blinkScaleY?: number;
+  disableAnimation?: boolean;
+  colorTheme?: 'light' | 'dark';
 }
 
 export interface EyeState {

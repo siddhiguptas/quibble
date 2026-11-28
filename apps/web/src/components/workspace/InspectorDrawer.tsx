@@ -57,7 +57,7 @@ export interface InspectorDrawerProps {
 function HopStatusBadge({ status }: { readonly status: HopReceipt["status"] }) {
   if (status === "verified") {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-600/20 dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/12 px-2 py-0.5 text-[10px] font-mono-code font-semibold text-emerald-800 dark:text-[#CCFF00]">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#E2EE98]/65 border border-[#8F9E1E]/30 dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/12 px-2 py-0.5 text-[10px] font-mono-code font-semibold text-[#525C0E] dark:text-[#CCFF00]">
         <CheckCircle size={11} weight="bold" aria-hidden="true" />
         verified
       </span>
@@ -310,7 +310,7 @@ export function InspectorDrawer({
 
               {envProof ? (
                 <div className="space-y-1.5 text-[11px]">
-                  <div className="flex items-center justify-between rounded-xl bg-emerald-500/12 border border-emerald-600/20 dark:bg-[#CCFF00]/10 dark:border-[#CCFF00]/25 px-2.5 py-1.5 font-mono-code text-emerald-900 dark:text-[#CCFF00]">
+                  <div className="flex items-center justify-between rounded-xl bg-[#EEF5C8]/75 border border-[#8F9E1E]/30 dark:bg-[#CCFF00]/10 dark:border-[#CCFF00]/25 px-2.5 py-1.5 font-mono-code text-[#424B09] dark:text-[#CCFF00]">
                     <span>secretsFound: {envProof.secretsFound}</span>
                     <span>authHeaders: {envProof.gatewayAuthHeaderCount}</span>
                   </div>

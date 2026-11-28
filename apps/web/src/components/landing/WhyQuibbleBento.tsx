@@ -53,14 +53,14 @@ export const WhyQuibbleBento: React.FC<WhyQuibbleBentoProps> = ({ onTriggerHosta
         <div
           className={`rounded-[28px] p-6 overflow-hidden flex flex-col justify-between text-left shadow-lg transition-all ${
             isLight
-              ? 'bg-gradient-to-b from-[#D5F8E3] to-[#A6ECC5] border border-emerald-600/20 text-[#181615]'
+              ? 'bg-gradient-to-b from-[#EDF4C2] to-[#DCE896] border border-[#8F9E1E]/25 text-[#181615]'
               : 'bg-gradient-to-b from-[#0A1A12] to-[#0A120E] border border-emerald-500/25 text-white'
           }`}
         >
           <div className="mb-4">
             <span
               className={`text-[11px] font-mono uppercase tracking-wider font-bold block mb-1 ${
-                isLight ? 'text-emerald-900' : 'text-emerald-400'
+                isLight ? 'text-[#525C0E]' : 'text-emerald-400'
               }`}
             >
               Sprite Escalation
@@ -92,7 +92,7 @@ export const WhyQuibbleBento: React.FC<WhyQuibbleBentoProps> = ({ onTriggerHosta
                   <div className="text-[10px] font-mono opacity-60 mt-1">47 committee replies</div>
                 </div>
               </div>
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-[#8F9E1E] animate-pulse" />
             </div>
 
             <div
@@ -266,7 +266,7 @@ export const WhyQuibbleBento: React.FC<WhyQuibbleBentoProps> = ({ onTriggerHosta
                 }}
                 className={`py-2 px-2.5 rounded-xl border text-center transition-all cursor-pointer ${
                   apologySent
-                    ? 'bg-emerald-600 text-white border-emerald-500'
+                    ? 'bg-[#8F9E1E] text-white border-[#7A8718]'
                     : isLight
                       ? 'bg-[#181615] text-white border-[#181615] hover:bg-neutral-800'
                       : 'bg-[#CCFF00] text-black border-[#CCFF00] hover:bg-[#B8E600]'

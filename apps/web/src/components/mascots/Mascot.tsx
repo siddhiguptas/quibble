@@ -82,19 +82,32 @@ export const Mascot: React.FC<MascotProps> = ({
   trackMouse = true,
   className = '',
   onClick,
+  pupilOffset,
+  blinkScaleY,
+  disableAnimation = false,
+  colorTheme,
 }) => {
+  const shared = {
+    size,
+    trackMouse,
+    className,
+    onClick,
+    pupilOffset,
+    blinkScaleY,
+    disableAnimation,
+  };
   switch (variant) {
     case 'quibble':
-      return <QuibbleMascot size={size} trackMouse={trackMouse} className={className} onClick={onClick} />;
+      return <QuibbleMascot {...shared} colorTheme={colorTheme} />;
     case 'clause':
-      return <ClauseMascot size={size} trackMouse={trackMouse} className={className} onClick={onClick} />;
+      return <ClauseMascot {...shared} />;
     case 'slouch':
-      return <SlouchMascot size={size} trackMouse={trackMouse} className={className} onClick={onClick} />;
+      return <SlouchMascot {...shared} />;
     case 'dread':
-      return <DreadMascot size={size} trackMouse={trackMouse} className={className} onClick={onClick} />;
+      return <DreadMascot {...shared} />;
     case 'relay':
-      return <RelayMascot size={size} trackMouse={trackMouse} className={className} onClick={onClick} />;
+      return <RelayMascot {...shared} />;
     default:
-      return <QuibbleMascot size={size} trackMouse={trackMouse} className={className} onClick={onClick} />;
+      return <QuibbleMascot {...shared} colorTheme={colorTheme} />;
   }
 };

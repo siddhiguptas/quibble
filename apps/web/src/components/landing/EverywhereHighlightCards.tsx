@@ -180,7 +180,7 @@ export const EverywhereHighlightCards: React.FC = () => {
             <span>Zero keys on disk</span>
           </span>
           <span className="flex items-center gap-2">
-            <span className={`w-2 h-2 rounded-full ${isLight ? 'bg-emerald-500' : 'bg-[#CCFF00]'}`} />
+            <span className={`w-2 h-2 rounded-full ${isLight ? 'bg-[#8F9E1E]' : 'bg-[#CCFF00]'}`} />
             <span>8 verified connectors</span>
           </span>
           <span className="flex items-center gap-2">

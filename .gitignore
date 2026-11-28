@@ -12,3 +12,5 @@ build/
 !.env.example
 .DS_Store
 *.log
+video/
+docs/assets/quibble-launch-reel.mp4

@@ -432,20 +432,20 @@ export function PrecedentBannerCard({
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="rounded-2xl border border-teal-600/25 bg-[#F0FDFA] dark:bg-[#0B1A19] dark:border-teal-400/30 px-4 py-3 text-xs"
+      className="rounded-2xl border border-[#8F9E1E]/30 bg-[#F4F8DC]/85 dark:bg-[#12160A] dark:border-[#CCFF00]/25 px-4 py-3 text-xs"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-        <span className="inline-flex items-center gap-1.5 font-bold text-[#115E59] dark:text-teal-300">
+        <span className="inline-flex items-center gap-1.5 font-bold text-[#424B09] dark:text-[#CCFF00]">
           <Database size={14} weight="duotone" aria-hidden="true" />
           Pinecone Precedent Lookup ({matches.length} historical matches found)
         </span>
-        <span className="rounded-full bg-[#CCFBF1] dark:bg-teal-500/20 px-2 py-0.5 text-[10px] font-mono-code text-[#115E59] dark:text-teal-300">
+        <span className="rounded-full bg-[#E2EE98] dark:bg-[#CCFF00]/20 px-2 py-0.5 text-[10px] font-mono-code text-[#525C0E] dark:text-[#CCFF00]">
           source: {source}
         </span>
       </div>
       <div className="space-y-1">
         {matches.slice(0, 2).map((m) => (
-          <p key={m.id} className="truncate font-mono-code text-[11px] text-[#134E4A]/85 dark:text-teal-200/80">
+          <p key={m.id} className="truncate font-mono-code text-[11px] text-[#525C0E]/90 dark:text-lime-200/80">
             {m.score !== null ? `[${m.score.toFixed(2)}] ` : ""}
             {m.prompt} — {m.outcome}
           </p>
@@ -725,34 +725,34 @@ export function ChainHopPreviewFeed({
         <motion.article
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl border border-teal-600/25 bg-[#ECFDF5]/85 dark:bg-[#0B1914] dark:border-teal-500/30 p-4"
+          className="rounded-2xl border border-[#8F9E1E]/30 bg-[#F4F8DC]/85 dark:bg-[#12160A] dark:border-[#CCFF00]/25 p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div className="flex items-center gap-2">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#CCFBF1] text-[#0F766E] dark:bg-teal-500/20 dark:text-teal-300">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#E2EE98] text-[#525C0E] dark:bg-[#CCFF00]/20 dark:text-[#CCFF00]">
                 <Database size={17} weight="duotone" aria-hidden="true" />
               </span>
               <div>
-                <h4 className="text-sm font-bold text-[#134E4A] dark:text-teal-200">
+                <h4 className="text-sm font-bold text-[#424B09] dark:text-[#CCFF00]">
                   Pinecone Grudge Ledger (Hop 3)
                 </h4>
-                <p className="text-[11px] font-mono-code text-[#115E59] dark:text-teal-300/80">
+                <p className="text-[11px] font-mono-code text-[#6B7914] dark:text-lime-200/80">
                   {pineconeReceipt.readBackSnippet ?? pineconeReceipt.deadpanNote} · {pineconeReceipt.latencyMs}ms
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-[#15803d] dark:bg-teal-400 dark:text-[#08080A] px-2.5 py-0.5 text-[10px] font-mono-code font-bold text-white">
+            <span className="rounded-full bg-[#8F9E1E] dark:bg-[#CCFF00] dark:text-[#08080A] px-2.5 py-0.5 text-[10px] font-mono-code font-bold text-white">
               {pineconeReceipt.status}
             </span>
           </div>
 
-          <div className="mt-2 rounded-xl border border-teal-600/20 bg-white/90 dark:bg-[#121216] dark:border-white/10 px-3 py-2 text-[11px] font-mono-code text-[#134E4A] dark:text-teal-200">
+          <div className="mt-2 rounded-xl border border-[#8F9E1E]/25 bg-white/90 dark:bg-[#121216] dark:border-white/10 px-3 py-2 text-[11px] font-mono-code text-[#424B09] dark:text-lime-200">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-0.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-[#CCFF00]">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#6B7914] dark:text-[#CCFF00]">
                 Archived Vector ({pineconeReceipt.writeRef ?? runId})
               </span>
               {liveProofs?.pinecone && (
-                <span className="text-[10px] text-emerald-700 dark:text-[#CCFF00]">
+                <span className="text-[10px] text-[#7A8718] dark:text-[#CCFF00]">
                   {liveProofs.pinecone.ok
                     ? `LIVE HTTP ${liveProofs.pinecone.statusCode ?? 200} · ${liveProofs.pinecone.totalVectorCount ?? "?"} vectors`
                     : liveProofs.pinecone.detail}
@@ -763,18 +763,18 @@ export function ChainHopPreviewFeed({
           </div>
 
           {precedentLookup && precedentLookup.matches.length > 0 && (
-            <div className="mt-2 space-y-1 rounded-xl border border-teal-600/15 bg-white/75 dark:bg-[#121216]/80 dark:border-white/10 p-2.5">
-              <span className="block text-[10px] font-mono-code uppercase tracking-wider text-[#115E59]/75 dark:text-teal-300/70 mb-1">
+            <div className="mt-2 space-y-1 rounded-xl border border-[#8F9E1E]/20 bg-white/75 dark:bg-[#121216]/80 dark:border-white/10 p-2.5">
+              <span className="block text-[10px] font-mono-code uppercase tracking-wider text-[#6B7914]/80 dark:text-lime-300/70 mb-1">
                 Prior Related Matches (queried before run)
               </span>
               {precedentLookup.matches.slice(0, 3).map((m) => (
                 <div
                   key={m.id}
-                  className="flex items-center justify-between gap-2 text-[11px] font-mono-code text-[#134E4A] dark:text-teal-200"
+                  className="flex items-center justify-between gap-2 text-[11px] font-mono-code text-[#424B09] dark:text-lime-200"
                 >
                   <span className="truncate">{m.prompt}</span>
                   {m.score !== null && (
-                    <span className="shrink-0 rounded bg-[#CCFBF1] dark:bg-teal-500/20 px-1.5 py-0.5 text-[10px]">
+                    <span className="shrink-0 rounded bg-[#E2EE98] dark:bg-[#CCFF00]/20 px-1.5 py-0.5 text-[10px] text-[#525C0E] dark:text-[#CCFF00]">
                       score {m.score.toFixed(2)}
                     </span>
                   )}
@@ -806,7 +806,7 @@ export function ChainHopPreviewFeed({
                   </span>
                   <span
                     className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white ${
-                      ghIssueClosed ? "bg-[#7C4DFF]" : "bg-[#1a7f37]"
+                      ghIssueClosed ? "bg-[#7C4DFF]" : "bg-[#8F9E1E]"
                     }`}
                   >
                     <GitBranch size={11} weight="bold" aria-hidden="true" />
@@ -819,7 +819,7 @@ export function ChainHopPreviewFeed({
                 </h4>
               </div>
             </div>
-            <span className="shrink-0 rounded-full bg-emerald-500/15 dark:bg-[#CCFF00]/15 px-2.5 py-0.5 text-[10px] font-mono-code font-semibold text-emerald-800 dark:text-[#CCFF00]">
+            <span className="shrink-0 rounded-full bg-[#E2EE98]/65 dark:bg-[#CCFF00]/15 px-2.5 py-0.5 text-[10px] font-mono-code font-semibold text-[#525C0E] dark:text-[#CCFF00]">
               {ghIssueReceipt.latencyMs}ms
             </span>
           </div>
@@ -870,7 +870,7 @@ export function ChainHopPreviewFeed({
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-mono-code font-semibold ${
                   liveProofs.github.ok
-                    ? "bg-emerald-500/15 text-emerald-800 dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]"
+                    ? "bg-[#E2EE98]/65 text-[#525C0E] dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]"
                     : "bg-rose-500/15 text-rose-800 dark:text-rose-300"
                 }`}
               >
@@ -959,7 +959,7 @@ export function ChainHopPreviewFeed({
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-mono-code font-semibold ${
                           liveProofs.slack.ok
-                            ? "bg-emerald-500/15 text-emerald-800 dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]"
+                            ? "bg-[#E2EE98]/65 text-[#525C0E] dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]"
                             : "bg-rose-500/15 text-rose-800 dark:text-rose-300"
                         }`}
                       >
@@ -977,7 +977,7 @@ export function ChainHopPreviewFeed({
           </div>
 
           {slackAuditReceipt && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--quibble-border)] bg-emerald-500/12 dark:bg-[#CCFF00]/10 px-4 py-2 text-xs text-emerald-900 dark:text-[#CCFF00]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--quibble-border)] bg-[#EEF5C8]/75 dark:bg-[#CCFF00]/10 px-4 py-2 text-xs text-[#424B09] dark:text-[#CCFF00]">
               <div className="flex items-center gap-1.5 font-semibold">
                 <UserCheck size={15} weight="duotone" aria-hidden="true" />
                 <span>
@@ -1016,7 +1016,7 @@ export function ChainHopPreviewFeed({
                 </p>
               </div>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#15803d] dark:bg-[#CCFF00] dark:text-[#08080A] px-2.5 py-0.5 text-[10px] font-mono-code font-bold uppercase text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#8F9E1E] dark:bg-[#CCFF00] dark:text-[#08080A] px-2.5 py-0.5 text-[10px] font-mono-code font-bold uppercase text-white">
               <Stamp size={11} weight="fill" aria-hidden="true" />
               Delivered &amp; Sealed
             </span>
@@ -1030,7 +1030,7 @@ export function ChainHopPreviewFeed({
             <div
               className={`mt-2 rounded-xl border px-3 py-2 text-[11px] font-mono-code ${
                 liveProofs.agentmail.ok
-                  ? "border-emerald-600/20 bg-emerald-500/10 text-emerald-900 dark:border-[#CCFF00]/25 dark:bg-[#CCFF00]/10 dark:text-[#CCFF00]"
+                  ? "border-[#8F9E1E]/30 bg-[#EEF5C8]/70 text-[#424B09] dark:border-[#CCFF00]/25 dark:bg-[#CCFF00]/10 dark:text-[#CCFF00]"
                   : "border-rose-500/25 bg-rose-500/10 text-rose-800 dark:text-rose-300"
               }`}
             >
@@ -1087,17 +1087,17 @@ export function FinalVerdictReceiptCard({
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       aria-label="Final committee verdict"
-      className="overflow-hidden rounded-[26px] border border-emerald-600/25 bg-gradient-to-br from-emerald-50/80 via-[#FDFBF7] to-blue-50/60 dark:border-[#CCFF00]/30 dark:from-[#0C1810] dark:via-[#121216] dark:to-[#0E1322] shadow-sm"
+      className="overflow-hidden rounded-[26px] border border-[#8F9E1E]/35 bg-gradient-to-br from-[#EEF5C8]/70 via-[#FDFBF7] to-[#E2EE98]/30 dark:border-[#CCFF00]/30 dark:from-[#0C1810] dark:via-[#121216] dark:to-[#0E1322] shadow-sm"
     >
       {/* Massive Bureaucracy Expense Receipt Header Strip */}
       <div className="border-b border-[var(--quibble-border)] bg-white/75 dark:bg-[#17171C]/90 px-5 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#15803d] dark:bg-[#CCFF00] dark:text-[#08080A] px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#8F9E1E] dark:bg-[#CCFF00] dark:text-[#08080A] px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
             <CheckCircle size={13} weight="fill" aria-hidden="true" />
             <span>BUREAUCRACY EXPENSE RECEIPT</span>
           </span>
           {metrics && (
-            <span className="text-[11px] font-mono-code font-semibold text-emerald-900 dark:text-[#CCFF00]">
+            <span className="text-[11px] font-mono-code font-semibold text-[#525C0E] dark:text-[#CCFF00]">
               {metrics.overthinkingMultiplier.toFixed(1)}x overthinking ratio ·{" "}
               {metrics.tokensBurned.toLocaleString()} tokens
             </span>

@@ -286,7 +286,7 @@ export function ConnectorChainSectionView({
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-mono-code font-semibold ${
                       receipt?.status === "verified"
-                        ? "bg-emerald-500/15 text-emerald-800 dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]"
+                        ? "bg-[#E2EE98]/65 text-[#525C0E] dark:bg-[#CCFF00]/15 dark:text-[#CCFF00]"
                         : receipt?.status === "rerouted"
                           ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
                           : sabotaged
@@ -392,7 +392,7 @@ export function HostageVaultSectionView({
     }
     if (item.hostageStatus === "decrypted") {
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-600/20 dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/15 px-2.5 py-0.5 text-[10px] font-mono-code font-bold text-emerald-800 dark:text-[#CCFF00]">
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#E2EE98]/65 border border-[#8F9E1E]/30 dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/15 px-2.5 py-0.5 text-[10px] font-mono-code font-bold text-[#525C0E] dark:text-[#CCFF00]">
           <LockOpen size={11} weight="bold" aria-hidden="true" />
           unlocked
         </span>
@@ -532,11 +532,11 @@ export function EnvProofSectionView({
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5">
       {/* Header Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-emerald-600/25 bg-[var(--quibble-ivory)] dark:border-[#CCFF00]/25 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[#8F9E1E]/30 bg-[var(--quibble-ivory)] dark:border-[#CCFF00]/25 p-4 sm:p-5">
         <div className="flex items-center gap-3.5 min-w-0">
           <Mascot variant="slouch" size={48} trackMouse={true} />
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 dark:bg-[#CCFF00]/15 px-2.5 py-0.5 text-[10px] font-mono-code font-bold uppercase text-emerald-800 dark:text-[#CCFF00] mb-0.5">
+            <div className="inline-flex items-center gap-1 rounded-full bg-[#E2EE98]/65 dark:bg-[#CCFF00]/15 px-2.5 py-0.5 text-[10px] font-mono-code font-bold uppercase text-[#525C0E] dark:text-[#CCFF00] mb-0.5">
               <ShieldCheck size={11} weight="bold" aria-hidden="true" />
               Zero Keys on Disk · Hardware Proof
             </div>

@@ -30,7 +30,7 @@ export const TangerineBannerAndFooter: React.FC<TangerineBannerAndFooterProps> =
           {/* Left: Tilted Emerald Green Sticker Badge */}
           <motion.div
             whileHover={{ scale: 1.06, rotate: -8 }}
-            className="-rotate-6 bg-[#2AD17E] border-2 border-[#181615] rounded-xl px-4 py-2.5 shadow-[3px_3px_0px_#181615] select-none text-left cursor-default"
+            className="-rotate-6 bg-[#E2EE98] border-2 border-[#181615] rounded-xl px-4 py-2.5 shadow-[3px_3px_0px_#181615] select-none text-left cursor-default"
           >
             <div className="text-[10px] font-mono font-bold tracking-wider uppercase text-black/70">
               RULE ONE
@@ -101,8 +101,8 @@ export const TangerineBannerAndFooter: React.FC<TangerineBannerAndFooterProps> =
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-12 border-b border-black/10">
             {/* Description (Left 6 cols) */}
             <div className="md:col-span-6 space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pastel-mint/60 border border-emerald-600/20 text-xs font-mono font-semibold text-emerald-900">
-                <ShieldCheck weight="bold" className="w-3.5 h-3.5 text-emerald-700" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E2EE98]/70 border border-[#8F9E1E]/30 text-xs font-mono font-semibold text-[#424B09]">
+                <ShieldCheck weight="bold" className="w-3.5 h-3.5 text-[#7A8718]" />
                 <span>Fly.io Hacksgiving Entry · Weird Uncle Award</span>
               </div>
               <p className="text-base sm:text-lg text-ink font-medium leading-relaxed max-w-md">

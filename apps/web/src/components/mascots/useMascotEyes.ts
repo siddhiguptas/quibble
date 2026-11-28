@@ -3,6 +3,7 @@ import { useMotionValue, useSpring } from 'framer-motion';
 
 interface UseMascotEyesOptions {
   trackMouse?: boolean;
+  disableAutoBlink?: boolean;
   maxDistance?: number;
   blinkIntervalMin?: number;
   blinkIntervalMax?: number;
@@ -10,6 +11,7 @@ interface UseMascotEyesOptions {
 
 export function useMascotEyes({
   trackMouse = true,
+  disableAutoBlink = false,
   maxDistance = 6,
   blinkIntervalMin = 3200,
   blinkIntervalMax = 5800,
@@ -66,6 +68,11 @@ export function useMascotEyes({
 
   // Staggered blink timer
   useEffect(() => {
+    if (disableAutoBlink) {
+      setIsBlinking(false);
+      return;
+    }
+
     let timeoutId: number;
 
     const scheduleNextBlink = () => {
@@ -81,7 +88,7 @@ export function useMascotEyes({
 
     scheduleNextBlink();
     return () => clearTimeout(timeoutId);
-  }, [blinkIntervalMin, blinkIntervalMax]);
+  }, [disableAutoBlink, blinkIntervalMin, blinkIntervalMax]);
 
   return {
     containerRef,

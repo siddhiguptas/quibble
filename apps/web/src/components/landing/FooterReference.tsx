@@ -144,7 +144,7 @@ export const FooterReference: React.FC<FooterReferenceProps> = ({
                   }`}
                 >
                   {copied ? (
-                    <Check weight="bold" className="w-4 h-4 text-emerald-500 group-hover:text-inherit" />
+                    <Check weight="bold" className="w-4 h-4 text-[#7A8718] group-hover:text-inherit" />
                   ) : (
                     <Copy weight="bold" className="w-4 h-4" />
                   )}

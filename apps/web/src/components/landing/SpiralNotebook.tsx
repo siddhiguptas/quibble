@@ -238,7 +238,7 @@ export const SpiralNotebook: React.FC = () => {
               }`}
             >
               <span>Hops Verified: 8/8</span>
-              <span className={isLight ? 'text-emerald-800' : 'text-[#CCFF00]'}>
+              <span className={isLight ? 'text-[#525C0E]' : 'text-[#CCFF00]'}>
                 100% Cryptographic Trail
               </span>
             </div>
@@ -419,13 +419,13 @@ export const SpiralNotebook: React.FC = () => {
         </div>
 
         <div
-          className={`rounded-2xl p-5 shadow-sm border-t-4 border-t-emerald-500 flex flex-col justify-between border ${
+          className={`rounded-2xl p-5 shadow-sm border-t-4 border-t-[#8F9E1E] flex flex-col justify-between border ${
             isLight ? 'bg-white border-black/10 text-[#181615]' : 'bg-[#121216] border-white/10 text-white'
           }`}
         >
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <ChartLineUp weight="duotone" className="w-5 h-5 text-emerald-500" />
+              <ChartLineUp weight="duotone" className="w-5 h-5 text-[#7A8718]" />
               <h4 className="font-bold text-sm">Absurdity telemetry</h4>
             </div>
             <p className={`text-xs leading-relaxed ${isLight ? 'text-[#5E5A54]' : 'text-[#8E8E98]'}`}>

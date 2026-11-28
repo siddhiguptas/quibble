@@ -264,8 +264,8 @@ function buildLiveBanner(props: BureaucracyStageProps): {
     return {
       text: `CASE CLOSED · 1 simple call refused -> 5 Sprites & ${hopVerifiedCount} live ${hopVerifiedCount === 1 ? "app" : "apps"} verified${rerouteSuffix}`,
       pillClass:
-        "border-emerald-600/25 bg-[#C2F2D6]/60 text-emerald-900 dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/12 dark:text-[#CCFF00]",
-      dotClass: "bg-emerald-600 dark:bg-[#CCFF00]",
+        "border-[#8F9E1E]/30 bg-[#E2EE98]/65 text-[#424B09] dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/12 dark:text-[#CCFF00]",
+      dotClass: "bg-[#8F9E1E] dark:bg-[#CCFF00]",
     };
   }
 
@@ -292,8 +292,8 @@ function buildLiveBanner(props: BureaucracyStageProps): {
     return {
       text: "ACT II · quibble-slouch attempting credential scan inside microVM",
       pillClass:
-        "border-emerald-600/25 bg-[#C2F2D6]/60 text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300",
-      dotClass: "bg-emerald-600 dark:bg-emerald-400",
+        "border-[#8F9E1E]/30 bg-[#E2EE98]/65 text-[#424B09] dark:border-[#CCFF00]/30 dark:bg-[#CCFF00]/12 dark:text-[#CCFF00]",
+      dotClass: "bg-[#8F9E1E] dark:bg-[#CCFF00]",
     };
   }
 

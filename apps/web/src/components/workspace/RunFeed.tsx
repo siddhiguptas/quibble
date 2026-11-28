@@ -64,7 +64,7 @@ const STARTER_CARDS = [
     subtitle: "Triggers existential dairy debate",
     icon: ShoppingBag,
     tileClass:
-      "bg-[#C2F2D6]/80 text-[#181615] dark:bg-[#CCFF00]/15 dark:text-[#CCFF00] border border-black/10 dark:border-[#CCFF00]/30",
+      "bg-[#E2EE98]/70 text-[#181615] dark:bg-[#CCFF00]/15 dark:text-[#CCFF00] border border-[#8F9E1E]/25 dark:border-[#CCFF00]/30",
   },
   {
     prompt: "What is 2 + 2?",
@@ -499,7 +499,7 @@ export function RunFeed({
           <section aria-label="Act II zero-secret audit" className="space-y-3">
             <ActDivider
               title="ACT II · ZERO-SECRET AUDIT"
-              accentClass="bg-emerald-500/15 border-emerald-600/20 text-emerald-900 dark:bg-[#CCFF00]/12 dark:border-[#CCFF00]/30 dark:text-[#CCFF00]"
+              accentClass="bg-[#E2EE98]/60 border-[#8F9E1E]/30 text-[#424B09] dark:bg-[#CCFF00]/12 dark:border-[#CCFF00]/30 dark:text-[#CCFF00]"
             />
             <SecurityEnvProofCard
               proof={envProof}
@@ -585,7 +585,7 @@ export function RunFeed({
           <section aria-label="Act V final verdict" className="space-y-3">
             <ActDivider
               title="ACT V · FINAL VERDICT"
-              accentClass="bg-emerald-500/15 border-emerald-600/20 text-emerald-900 dark:bg-[#CCFF00]/12 dark:border-[#CCFF00]/30 dark:text-[#CCFF00]"
+              accentClass="bg-[#E2EE98]/60 border-[#8F9E1E]/30 text-[#424B09] dark:bg-[#CCFF00]/12 dark:border-[#CCFF00]/30 dark:text-[#CCFF00]"
             />
             <FinalVerdictReceiptCard
               verdict={verdict}

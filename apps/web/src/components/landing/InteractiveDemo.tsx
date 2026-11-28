@@ -262,7 +262,7 @@ export const InteractiveDemo: React.FC<InteractiveDemoProps> = ({ forcedHostage 
                 isLight ? 'bg-white border-black/10 text-[#181615]' : 'bg-[#18181D] border-white/10 text-white'
               }`}
             >
-              <Plugs weight="duotone" className="w-4 h-4 text-emerald-600" />
+              <Plugs weight="duotone" className="w-4 h-4 text-[#7A8718]" />
               <span>8 Connectors</span>
             </div>
             <div
@@ -380,7 +380,7 @@ export const InteractiveDemo: React.FC<InteractiveDemoProps> = ({ forcedHostage 
                 transition={{ duration: 0.25, delay: 0.2 }}
                 className={`rounded-2xl p-2.5 sm:p-3 shadow-xs text-[10px] sm:text-[11px] font-medium leading-snug text-left w-full min-h-[72px] sm:min-h-[82px] flex items-center border ${
                   isLight
-                    ? 'bg-[#EAF8F1] border-[#18B87A]/30 text-[#181615]'
+                    ? 'bg-[#EEF5C8]/80 border-[#8F9E1E]/30 text-[#181615]'
                     : 'bg-[#12241A] border-emerald-500/30 text-emerald-100'
                 }`}
               >
@@ -388,7 +388,7 @@ export const InteractiveDemo: React.FC<InteractiveDemoProps> = ({ forcedHostage 
               </motion.div>
               <div
                 className={`w-2.5 h-2.5 border-r border-b rotate-45 -mt-1.5 mb-1.5 z-10 ${
-                  isLight ? 'bg-[#EAF8F1] border-[#18B87A]/30' : 'bg-[#12241A] border-emerald-500/30'
+                  isLight ? 'bg-[#EEF5C8]/80 border-[#8F9E1E]/30' : 'bg-[#12241A] border-emerald-500/30'
                 }`}
               />
               <Mascot variant="slouch" size={68} trackMouse={true} />

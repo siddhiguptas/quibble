@@ -126,7 +126,7 @@ const MILESTONES: MilestoneData[] = [
         <div
           className={`p-2 rounded-xl border text-[10px] flex items-center justify-between font-bold ${
             isLight
-              ? 'bg-[#EAF8F1] border-[#18B87A]/30 text-emerald-800'
+              ? 'bg-[#EEF5C8] border-[#8F9E1E]/30 text-[#424B09]'
               : 'bg-[#0E1E16] border-emerald-500/30 text-emerald-300'
           }`}
         >
@@ -207,18 +207,18 @@ const MILESTONES: MilestoneData[] = [
         <div
           className={`p-3 rounded-xl border flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 ${
             isLight
-              ? 'bg-emerald-50 border-emerald-200'
+              ? 'bg-[#EEF5C8]/75 border-[#8F9E1E]/30'
               : 'bg-[#0A1A12] border-emerald-500/40'
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
             <CheckCircle
               weight="fill"
-              className={`w-4 h-4 shrink-0 ${isLight ? 'text-emerald-600' : 'text-[#CCFF00]'}`}
+              className={`w-4 h-4 shrink-0 ${isLight ? 'text-[#7A8718]' : 'text-[#CCFF00]'}`}
             />
             <span
               className={`font-bold ${
-                isLight ? 'text-emerald-950' : 'text-white'
+                isLight ? 'text-[#424B09]' : 'text-white'
               }`}
             >
               Resolution Delivered to Inbox
@@ -227,7 +227,7 @@ const MILESTONES: MilestoneData[] = [
           <span
             className={`shrink-0 whitespace-nowrap text-[10px] px-2.5 py-0.5 rounded font-bold ${
               isLight
-                ? 'bg-emerald-600 text-white'
+                ? 'bg-[#8F9E1E] text-white'
                 : 'bg-[#CCFF00] text-black'
             }`}
           >

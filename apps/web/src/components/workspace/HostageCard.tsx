@@ -89,21 +89,21 @@ export function HostageCard({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         aria-label="Vault decrypted"
-        className="rounded-[24px] border border-emerald-500/30 bg-emerald-500/10 dark:border-[#CCFF00]/35 dark:bg-[#CCFF00]/10 p-4 flex items-center justify-between gap-3"
+        className="rounded-[24px] border border-[#8F9E1E]/30 bg-[#EEF5C8]/65 dark:border-[#CCFF00]/35 dark:bg-[#CCFF00]/10 p-4 flex items-center justify-between gap-3"
       >
         <div className="flex items-center gap-3">
           <LockOpen
             size={20}
             weight="duotone"
-            className="text-emerald-700 dark:text-[#CCFF00] shrink-0"
+            className="text-[#7A8718] dark:text-[#CCFF00] shrink-0"
             aria-hidden="true"
           />
           <div>
-            <p className="text-sm font-bold text-emerald-950 dark:text-[#CCFF00]">
+            <p className="text-sm font-bold text-[#424B09] dark:text-[#CCFF00]">
               AES-256-GCM Vault Unlocked ({hostage.sincerityScore ?? 100}/100 Sincerity)
             </p>
             {hostage.apologyCritique && (
-              <p className="text-xs text-emerald-900/80 dark:text-zinc-300">
+              <p className="text-xs text-[#525C0E]/85 dark:text-zinc-300">
                 {hostage.apologyCritique}
               </p>
             )}
@@ -112,7 +112,7 @@ export function HostageCard({
         <CheckCircle
           size={18}
           weight="fill"
-          className="text-emerald-600 dark:text-[#CCFF00] shrink-0"
+          className="text-[#8F9E1E] dark:text-[#CCFF00] shrink-0"
           aria-hidden="true"
         />
       </motion.section>
