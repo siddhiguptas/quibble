@@ -232,6 +232,6 @@ To regenerate the framed README screenshots in `docs/assets/` after UI edits, ru
 
 <br />
 
-Built on <strong>Fly.io Sprites &amp; Connectors</strong> for <strong>Hacksgiving 2026</strong> (Weird Uncle Award) &middot; Released under the <strong>MIT License</strong>.</sub>
+<sub>Built on <strong>Fly.io Sprites &amp; Connectors</strong> for <strong>Hacksgiving 2026</strong> (Weird Uncle Award) &middot; Released under the <strong>MIT License</strong>.</sub>
 
 </div>
