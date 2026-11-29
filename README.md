@@ -230,6 +230,6 @@ To regenerate the framed README screenshots in `docs/assets/` after UI edits, ru
 
 <br />
 
-<sub><a href="docs/assets/quibble-outro.mp4">Watch 60fps Outro MP4 (F Major audio stinger)</a> &middot; Built on <strong>Fly.io Sprites &amp; Connectors</strong> for <strong>Hacksgiving 2026</strong> (Weird Uncle Award) &middot; Released under the <strong>MIT License</strong>.</sub>
+Built on <strong>Fly.io Sprites &amp; Connectors</strong> for <strong>Hacksgiving 2026</strong> (Weird Uncle Award) &middot; Released under the <strong>MIT License</strong>.</sub>
 
 </div>
