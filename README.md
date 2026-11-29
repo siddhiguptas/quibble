@@ -26,6 +26,8 @@
   &nbsp;&middot;&nbsp;
   <strong><a href="https://x.com/siddhiguptas/status/2126937146879881727">Demo Video</a></strong>
   &nbsp;&middot;&nbsp;
+  <strong><a href="#launch-reel">Launch Reel</a></strong>
+  &nbsp;&middot;&nbsp;
   <strong><a href="#what-quibble-does">How It Works</a></strong>
   &nbsp;&middot;&nbsp;
   <strong><a href="#run-it-on-your-own-flyio-account">Deploy Your Own</a></strong>
@@ -35,7 +37,16 @@
 
 ---
 
-<div align="center">
+<div align="center" id="launch-reel">
+
+<a href="docs/assets/quibble-launch-reel.mp4">
+  <img src="docs/assets/quibble-launch-reel.gif" alt="quibble 25-second launch reel preview — click for 1080p 60fps MP4 with audio" width="100%" />
+</a>
+
+<sub><strong>25s Product Launch Reel</strong> &mdash; <a href="docs/assets/quibble-launch-reel.mp4">Click preview for 1080p 60fps MP4 with full synthesized soundtrack &amp; SFX</a>.</sub>
+
+<br />
+<br />
 
 <img src="docs/assets/shot-landing.png" alt="quibble landing page running on Fly.io Sprites" width="100%" />
 
@@ -213,7 +224,12 @@ To regenerate the framed README screenshots in `docs/assets/` after UI edits, ru
 
 <div align="center">
 
-Built on **Fly.io Sprites & Connectors** for **Hacksgiving 2026** (Weird Uncle Award).
-Released under the **MIT License**.
+<a href="docs/assets/quibble-outro.mp4">
+  <img src="docs/assets/quibble-outro.gif" alt="quibble x Fly.io outro animation — click for 1080p 60fps MP4 with audio" width="100%" />
+</a>
+
+<br />
+
+<sub><a href="docs/assets/quibble-outro.mp4">Watch 60fps Outro MP4 (F Major audio stinger)</a> &middot; Built on <strong>Fly.io Sprites &amp; Connectors</strong> for <strong>Hacksgiving 2026</strong> (Weird Uncle Award) &middot; Released under the <strong>MIT License</strong>.</sub>
 
 </div>
