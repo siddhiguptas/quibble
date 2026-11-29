@@ -24,7 +24,7 @@
 <p>
   <strong><a href="https://quibble-core-b632a.sprites.app">Live Demo</a></strong>
   &nbsp;&middot;&nbsp;
-  <strong><a href="https://youtu.be/TODO_DEMO_VIDEO_URL">Demo Video</a></strong>
+  <strong><a href="https://x.com/siddhiguptas/status/2126937146879881727">Demo Video</a></strong>
   &nbsp;&middot;&nbsp;
   <strong><a href="#what-quibble-does">How It Works</a></strong>
   &nbsp;&middot;&nbsp;
