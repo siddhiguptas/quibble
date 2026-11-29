@@ -24,7 +24,9 @@
 <p>
   <strong><a href="https://quibble-core-b632a.sprites.app">Live Demo</a></strong>
   &nbsp;&middot;&nbsp;
-  <strong><a href="https://x.com/siddhiguptas/status/2126937146879881727">Demo Video</a></strong>
+  <strong><a href="https://youtu.be/i_7xp2-iX5k?si=s6BTSl0KYLC8-W6x">Demo Video</a></strong>
+  &nbsp;&middot;&nbsp;
+  <strong><a href="https://x.com/siddhiguptas/status/2126948490433769597">X Post</a></strong>
   &nbsp;&middot;&nbsp;
   <strong><a href="#launch-reel">Launch Reel</a></strong>
   &nbsp;&middot;&nbsp;
